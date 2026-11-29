@@ -47,7 +47,7 @@ paths:
     post:
       operationId: deliverPrivateTraderWatch
       summary: Deliver a fresh Trading Lab opening to its bound private Market bot chat
-      description: Requires the 0xda-market principal with trader_watch:deliver and actors:resolve. Market supplies the verified subscriber's personal workspace. Hub uses the market.trader-watch binding. Delivery is paused pending Trading Lab issue 28 and returns 503.
+      description: Requires the 0xda-market principal with trader_watch:deliver and actors:resolve. Market supplies the verified subscriber's personal workspace. Hub uses the market.trader-watch binding. Hub delivers to the endpoint the 0xda-market client registered with PUT /api/v1/delivery-endpoint; without one the delivery is refused with 503 and nothing is sent.
       requestBody:
         required: true
         content:

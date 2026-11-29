@@ -65,9 +65,8 @@ module PrismHub
           authenticator: authenticator,
           health_endpoint: Interfaces::Http::HealthEndpoint.new,
           routes: {
-            ["POST", "/api/v1/trader-watch/private-delivery"] => lambda { |*, **|
-              raise ExecutionUnavailableError.new("hub.trader_watch.paused", "Trader Watch delivery is paused")
-            },
+            ["POST", "/api/v1/trader-watch/private-delivery"] =>
+              trader_watch_delivery_endpoint(env, logger, clock, resolve_personal_actor, request_body, endpoint_repository),
             ["POST", "/api/v1/trader-watch/preview"] => trader_watch_preview_endpoint(env, logger, clock, request_body),
             ["PUT", "/api/v1/delivery-endpoint"] => delivery_endpoint,
             ["GET", "/api/v1/delivery-endpoint"] => delivery_endpoint,
@@ -126,6 +125,24 @@ module PrismHub
 
       def delivery_secret_cipher
         Adapters::DeliverySecretCipher.from_rails
+      end
+
+      # The bot that receives the message is the one its client registered with
+      # PUT /api/v1/delivery-endpoint; nothing about it comes from this process's environment.
+      def trader_watch_delivery_endpoint(env, logger, clock, actors, body, endpoints)
+        delivery = UseCases::DeliverTraderWatch.new(
+          actors: actors, products: Adapters::ActiveRecordServicePrincipalRepository.new,
+          instances: Adapters::ActiveRecordBotInstanceRepository.new,
+          surfaces: Adapters::ActiveRecordTelegramSurfaceBindingRepository.new,
+          porter: Adapters::SubprocessPorterGateway.new(
+            command: command(env.fetch("PRISM_PORTER_COMMAND_JSON", '["prism-porter"]')), logger: logger
+          ),
+          bot: Adapters::PrincipalRoutedBotDeliveryGateway.new(endpoints: endpoints),
+          clock: clock
+        )
+        lambda do |request, authorisation_context:|
+          Interfaces::Http::JsonResponse.call(200, delivery.call(context: authorisation_context, document: body.parse(request)))
+        end
       end
 
       def trader_watch_preview_endpoint(env, logger, clock, body)
