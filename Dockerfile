@@ -15,7 +15,7 @@ RUN cargo install --locked --root /out \
 
 # Porter renders what the hub queues. It is a plain Ruby program with no gems.
 FROM ruby:4.0.6-slim AS porter
-ARG PRISM_PORTER_REV=a6b568031753813b468ef5718c99b39f45c1ee23
+ARG PRISM_PORTER_REV=ffedad56138da61aa1932bafa471d3bbafe384ed
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends git ca-certificates \
     && rm -rf /var/lib/apt/lists/*
@@ -64,6 +64,7 @@ COPY --from=gems /usr/local/bundle /usr/local/bundle
 COPY --chown=hub:hub . .
 
 USER hub
+RUN bundle exec ruby script/check_trader_watch_porter
 EXPOSE 1927
 
 # GET /healthz answers on 1927 without a credential.

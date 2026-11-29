@@ -6,6 +6,7 @@ module PrismHub
       class App
         REQUEST_ID_KEY = "prism_hub.request_id".freeze
         API_PATHS = %w[
+          /api/v1/trader-watch/preview
           /api/v1/trader-watch/private-delivery
           /api/v1/actors/onboard
           /api/v1/actors/personal/resolve

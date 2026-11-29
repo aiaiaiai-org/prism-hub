@@ -9,6 +9,7 @@ path = File.expand_path("../openapi/prism-hub.v1.yaml", __dir__)
 contract = YAML.safe_load_file(path, aliases: false)
 
 expected_operations = {
+  ["/api/v1/trader-watch/preview", "post"] => "previewTraderWatch",
   ["/api/v1/trader-watch/private-delivery", "post"] => "deliverPrivateTraderWatch",
   ["/healthz", "get"] => "getHealth",
   ["/api/v1/actors/resolve", "post"] => "resolveActor",
