@@ -14,6 +14,36 @@ servers:
 security:
   - BearerAuth: []
 paths:
+  /api/v1/trader-watch/private-delivery:
+    post:
+      operationId: deliverPrivateTraderWatch
+      summary: Deliver a fresh Trading Lab opening to its bound private Market bot chat
+      description: Requires the 0xda-market principal with trader_watch:deliver and actors:resolve. Market supplies the verified subscriber's personal workspace. Hub uses the market.trader-watch binding. Success acknowledges transport acceptance.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [workspace_id, artifact, expires_at]
+              properties:
+                workspace_id: {type: string}
+                expires_at: {type: string, format: date-time}
+                artifact:
+                  type: object
+                  additionalProperties: false
+                  required: [artifact_id, artifact_kind, payload]
+                  properties:
+                    artifact_id: {type: string, pattern: '^trading-lab-lead-opening-[1-9][0-9]{0,18}$'}
+                    artifact_kind: {const: trading.lead-opening}
+                    payload: {type: object}
+      responses:
+        "200": {description: Delivered to the verified private chat}
+        "401": {description: Invalid credential}
+        "403": {description: Unauthorized principal or destination}
+        "422": {description: Invalid or expired observation}
+        "503": {description: Market delivery unavailable}
   /healthz:
     get:
       operationId: getHealth

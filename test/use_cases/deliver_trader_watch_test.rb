@@ -1,0 +1,65 @@
+# © 2026 aiaiaiai · aiaiaiai.org
+# SPDX-License-Identifier: Apache-2.0
+
+require_relative "../test_helper"
+
+class DeliverTraderWatchTest < Minitest::Test
+  WORKSPACE = "personal-a".freeze
+  Binding = Struct.new(:workspace_id, :bot_instance_id, :chat_id, :message_thread_id, :created_by_user_identity_id) do
+    def active? = true
+    def logical_channel = "market.trader-watch"
+    def logical_context = {"workspace" => workspace_id, "channel" => logical_channel}
+    def text_max_chars = 4096
+  end
+
+  def port(method, &block)
+    Object.new.tap { |object| object.define_singleton_method(method, &block) }
+  end
+
+  def setup
+    @now = Time.utc(2026, 11, 29)
+    @context = PrismHub::Domain::AuthorisationContext.new(principal_id: "market", capabilities: %w[actors:resolve trader_watch:deliver], allowed_channel_ids: [])
+    @binding = Binding.new(WORKSPACE, "bot", 123, nil, "person")
+    binding = @binding
+    context = @context
+    actor = Struct.new(:workspace_id, :user_identity).new(WORKSPACE, Struct.new(:id).new("person"))
+    bot = Struct.new(:id, :active?).new("bot", true)
+    @sent = []
+    sent = @sent
+    @service = PrismHub::UseCases::DeliverTraderWatch.new(
+      products: port(:authorise_product) { |product_id:| context if product_id == "0xda-market" },
+      instances: port(:find) { |**| bot }, surfaces: port(:find_by_logical_context) { |**| binding },
+      actors: port(:call) { |subject_id:, **| actor if subject_id == "123" },
+      porter: port(:build_delivery_intent) { |**| :card },
+      bot: port(:deliver) { |intent:, binding:| sent << [intent, binding.chat_id] }, clock: -> { @now }
+    )
+    @document = {"workspace_id" => WORKSPACE, "expires_at" => (@now + 900).iso8601,
+      "artifact" => {"artifact_id" => "trading-lab-lead-opening-1", "artifact_kind" => "trading.lead-opening",
+        "payload" => {"schema_version" => "trading-lab.lead-opening.v1", "observed_at" => @now.iso8601}}}
+  end
+
+  def deliver = @service.call(context: @context, document: @document)
+
+  def test_acceptance_is_returned_after_transport
+    assert_equal "sent", deliver.fetch("status")
+    assert_equal [[:card, 123]], @sent
+  end
+
+  def test_foreign_workspace_and_group_are_denied
+    @document["workspace_id"] = "personal-b"
+    assert_raises(PrismHub::AuthorisationError) { deliver }
+    @document["workspace_id"] = WORKSPACE
+    @binding.chat_id = -123
+    assert_raises(PrismHub::AuthorisationError) { deliver }
+    assert_empty @sent
+  end
+
+  def test_expired_observation_and_arbitrary_destination_are_rejected
+    @document["chat_id"] = 123
+    assert_raises(PrismHub::InputError) { deliver }
+    @document.delete("chat_id")
+    @now += 901
+    assert_raises(PrismHub::InputError) { deliver }
+    assert_empty @sent
+  end
+end

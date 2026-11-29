@@ -13,7 +13,10 @@ module PrismHub
       ALERT_SUBSCRIPTIONS_READ = "alert_subscriptions:read".freeze
       ALERT_SUBSCRIPTIONS_MANAGE = "alert_subscriptions:manage".freeze
 
+      TRADER_WATCH_DELIVER = "trader_watch:deliver".freeze
+
       ALL = [
+        TRADER_WATCH_DELIVER,
         CHANNELS_READ,
         PUBLICATIONS_VALIDATE,
         PUBLICATIONS_PUBLISH,
