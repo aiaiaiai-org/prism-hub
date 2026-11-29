@@ -38,7 +38,6 @@ module PrismHub
         deny! unless actor.workspace_id == workspace && actor.user_identity.id == binding.created_by_user_identity_id
         binding
       end
-
     end
   end
 end
