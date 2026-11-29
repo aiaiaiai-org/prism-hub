@@ -6,6 +6,10 @@ All notable changes to Prism Hub will be documented here.
 
 ### Changed
 
+- Trader Watch private delivery (`POST /api/v1/trader-watch/private-delivery`) is no longer paused (owner's decision of
+  2026-11-29). It delivers to the endpoint the calling client registered with `PUT /api/v1/delivery-endpoint`, so it needs
+  no environment configuration; without a registered endpoint it answers 503 and sends nothing. The preview route is
+  unchanged.
 - A queued notification that waited longer than its useful life is retired unsent. The delivery worker marks
   every undelivered outbox entry older than `PRISM_DELIVERY_WORKER_MAX_AGE_SECONDS` (default 21600, six
   hours, counted from when it was queued, not from its last retry) as `expired` before it claims work, in
