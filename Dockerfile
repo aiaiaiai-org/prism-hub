@@ -64,6 +64,7 @@ COPY --from=gems /usr/local/bundle /usr/local/bundle
 COPY --chown=hub:hub . .
 
 USER hub
+RUN bundle exec ruby script/check_trader_watch_porter
 EXPOSE 1927
 
 # GET /healthz answers on 1927 without a credential.

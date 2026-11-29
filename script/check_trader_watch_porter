@@ -1,0 +1,25 @@
+#!/usr/bin/env ruby
+# © 2026 aiaiaiai · aiaiaiai.org
+# SPDX-License-Identifier: Apache-2.0
+
+require_relative "../lib/prism_hub"
+
+# Exercise the exact Porter command and Hub receipt parser shipped in the image.
+porter = PrismHub::Adapters::SubprocessPorterGateway.new(
+  command: JSON.parse(ENV.fetch("PRISM_PORTER_COMMAND_JSON")), logger: Logger.new($stderr)
+)
+kind = PrismHub::UseCases::PreviewTraderWatch::KIND
+intent = porter.build_delivery_intent(
+  artifact: {
+    "artifact_kind" => kind, "artifact_id" => "trading-lab-lead-opening-1",
+    "payload" => {
+      "schema_version" => "trading-lab.lead-opening.v1", "venue" => "OKX",
+      "trader_code" => "CEB867A1A00B6682", "instrument" => "BTC-USDT-SWAP", "side" => "long",
+      "exchange_opened_at" => "2026-11-28T11:59:40.000000Z", "observed_at" => "2026-11-28T12:00:00.000000Z",
+      "detection_lag_seconds" => "20.000"
+    }
+  },
+  routes: [{"artifact_kind" => kind, "logical_context" => {"workspace" => "preview", "channel" => "market.trader-watch"}}],
+  chunk_max_chars: PrismHub::Domain::TelegramSurfaceBinding::TEXT_MAX_CHARS
+)
+abort "Trader Watch rendering mismatch" unless intent.text.include?("OKX · BTC-USDT-SWAP · LONG")
