@@ -40,6 +40,20 @@ class DeliverTraderWatchTest < Minitest::Test
 
   def deliver = @service.call(context: @context, document: @document)
 
+  def test_preview_renders_without_a_destination_or_transport
+    args = []
+    market = @context
+    service = PrismHub::UseCases::PreviewTraderWatch.new(
+      products: port(:authorise_product) { |**| market }, clock: -> { @now },
+      porter: port(:build_delivery_intent) { |**request| args << request }
+    )
+    preview = @document.reject { |key, _| key == "workspace_id" }
+    assert_equal "rendered", service.call(context: @context, document: preview).fetch("status")
+    assert_equal @document.fetch("artifact"), args.fetch(0).fetch(:artifact)
+    assert_empty @sent
+    assert_raises(PrismHub::InputError) { service.call(context: @context, document: @document) }
+  end
+
   def test_acceptance_is_returned_after_transport
     assert_equal "sent", deliver.fetch("status")
     assert_equal [[:card, 123]], @sent

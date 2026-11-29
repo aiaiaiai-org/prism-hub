@@ -60,7 +60,10 @@ module PrismHub
           authenticator: authenticator,
           health_endpoint: Interfaces::Http::HealthEndpoint.new,
           routes: {
-            ["POST", "/api/v1/trader-watch/private-delivery"] => trader_watch_endpoint(env, logger, clock, resolve_personal_actor, request_body),
+            ["POST", "/api/v1/trader-watch/private-delivery"] => lambda { |*, **|
+              raise ExecutionUnavailableError.new("hub.trader_watch.paused", "Trader Watch delivery is paused")
+            },
+            ["POST", "/api/v1/trader-watch/preview"] => trader_watch_preview_endpoint(env, logger, clock, request_body),
             ["POST", "/api/v1/actors/personal/resolve"] =>
               Interfaces::Http::PersonalActorResolutionEndpoint.new(
                 resolve_personal_actor: resolve_personal_actor,
@@ -113,20 +116,15 @@ module PrismHub
 
       private
 
-      def trader_watch_endpoint(env, logger, clock, actors, body)
-        delivery = if env["PRISM_MARKET_BOT_ORIGIN"]
-          UseCases::DeliverTraderWatch.new(
-            actors: actors, products: Adapters::ActiveRecordServicePrincipalRepository.new,
-            instances: Adapters::ActiveRecordBotInstanceRepository.new,
-            surfaces: Adapters::ActiveRecordTelegramSurfaceBindingRepository.new,
-            porter: Adapters::SubprocessPorterGateway.new(command: command(env.fetch("PRISM_PORTER_COMMAND_JSON", '["prism-porter"]')), logger: logger),
-            bot: Adapters::HttpBotDeliveryGateway.new(origin: env.fetch("PRISM_MARKET_BOT_ORIGIN"), secret: env.fetch("PRISM_MARKET_BOT_DELIVERY_SECRET")),
-            clock: clock
-          )
-        end
+      def trader_watch_preview_endpoint(env, logger, clock, body)
+        porter = Adapters::SubprocessPorterGateway.new(
+          command: command(env.fetch("PRISM_PORTER_COMMAND_JSON", '["prism-porter"]')), logger: logger
+        )
+        service = UseCases::PreviewTraderWatch.new(
+          products: Adapters::ActiveRecordServicePrincipalRepository.new, porter: porter, clock: clock
+        )
         lambda do |request, authorisation_context:|
-          raise ExecutionUnavailableError.new("hub.trader_watch.unconfigured", "Market transport is unavailable") unless delivery
-          Interfaces::Http::JsonResponse.call(200, delivery.call(context: authorisation_context, document: body.parse(request)))
+          Interfaces::Http::JsonResponse.call(200, service.call(context: authorisation_context, document: body.parse(request)))
         end
       end
 
