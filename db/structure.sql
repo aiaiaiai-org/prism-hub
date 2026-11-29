@@ -182,6 +182,23 @@ CREATE TABLE public.client_credentials (
 
 
 --
+-- Name: delivery_endpoints; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.delivery_endpoints (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    service_principal_id uuid NOT NULL,
+    origin character varying(255) NOT NULL,
+    path_prefix character varying(200) DEFAULT ''::character varying NOT NULL,
+    secret_ciphertext text NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT delivery_endpoints_origin_check CHECK (((origin)::text ~ '^https://[a-z0-9.-]+(:[0-9]{1,5})?$'::text)),
+    CONSTRAINT delivery_endpoints_path_prefix_check CHECK (((path_prefix)::text ~ '^(/[A-Za-z0-9_-]+)*$'::text))
+);
+
+
+--
 -- Name: delivery_outbox_entries; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -569,6 +586,14 @@ ALTER TABLE ONLY public.client_credentials
 
 
 --
+-- Name: delivery_endpoints delivery_endpoints_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.delivery_endpoints
+    ADD CONSTRAINT delivery_endpoints_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: delivery_outbox_entries delivery_outbox_entries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -928,6 +953,13 @@ CREATE UNIQUE INDEX index_client_credentials_on_token_digest ON public.client_cr
 
 
 --
+-- Name: index_delivery_endpoints_on_service_principal_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_delivery_endpoints_on_service_principal_id ON public.delivery_endpoints USING btree (service_principal_id);
+
+
+--
 -- Name: index_delivery_outbox_entries_on_idempotency_key; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1095,6 +1127,14 @@ ALTER TABLE ONLY public.telegram_surface_bindings
 
 
 --
+-- Name: delivery_endpoints fk_rails_5296325fc2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.delivery_endpoints
+    ADD CONSTRAINT fk_rails_5296325fc2 FOREIGN KEY (service_principal_id) REFERENCES public.service_principals(id) ON DELETE CASCADE;
+
+
+--
 -- Name: signal_boards fk_rails_5d072be77c; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1213,6 +1253,7 @@ ALTER TABLE ONLY public.social_account_accesses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261129090000'),
 ('20261126000000'),
 ('20261112070000'),
 ('20261028080000'),

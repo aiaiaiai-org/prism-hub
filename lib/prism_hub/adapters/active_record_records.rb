@@ -44,6 +44,18 @@ module PrismHub
           class_name: "PrismHub::Adapters::ActiveRecordRecords::BotInstance",
           inverse_of: :service_principal,
           dependent: :restrict_with_exception
+        has_one :delivery_endpoint,
+          class_name: "PrismHub::Adapters::ActiveRecordRecords::DeliveryEndpoint",
+          inverse_of: :service_principal,
+          dependent: :delete
+      end
+
+      class DeliveryEndpoint < ::ActiveRecord::Base
+        self.table_name = "delivery_endpoints"
+
+        belongs_to :service_principal,
+          class_name: "PrismHub::Adapters::ActiveRecordRecords::ServicePrincipal",
+          inverse_of: :delivery_endpoint
       end
 
       class ClientCredential < ::ActiveRecord::Base

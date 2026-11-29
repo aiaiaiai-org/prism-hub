@@ -8,6 +8,7 @@ module PrismHub
         API_PATHS = %w[
           /api/v1/trader-watch/preview
           /api/v1/trader-watch/private-delivery
+          /api/v1/delivery-endpoint
           /api/v1/actors/onboard
           /api/v1/actors/personal/resolve
           /api/v1/actors/resolve
@@ -88,7 +89,7 @@ module PrismHub
           when "hub.http.body.invalid_json", "hub.actor.request.invalid", "hub.actor.workspace_id.invalid",
             "hub.actor_onboarding.request.invalid", "hub.personal_actor.request.invalid",
             "hub.bot_instance.request.invalid", "hub.alert_subscription.request.invalid",
-            "hub.telegram_surface_binding.request.invalid"
+            "hub.telegram_surface_binding.request.invalid", "hub.delivery_endpoint.request.invalid"
             400
           when /^hub\.provider_subject\./
             400

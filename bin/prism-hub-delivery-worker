@@ -17,10 +17,17 @@ begin
   surface_resolver = PrismHub::UseCases::ResolveTelegramSurface.new(
     binding_repository: binding_repository
   )
-  delivery_gateway = PrismHub::Adapters::HttpBotDeliveryGateway.new(
-    origin: ENV.fetch("PRISM_BOT_ORIGIN"),
-    secret: ENV.fetch("PRISM_BOT_DELIVERY_SECRET"),
-    path_prefix: ENV.fetch("PRISM_BOT_PATH_PREFIX", "")
+  # A client that registered its own delivery endpoint is delivered to there. PRISM_BOT_ORIGIN
+  # remains the endpoint of every client that has not registered one (h-ua-bot today).
+  delivery_gateway = PrismHub::Adapters::PrincipalRoutedBotDeliveryGateway.new(
+    endpoints: PrismHub::Adapters::ActiveRecordDeliveryEndpointRepository.new(
+      cipher: PrismHub::Adapters::DeliverySecretCipher.from_rails
+    ),
+    fallback: PrismHub::Adapters::HttpBotDeliveryGateway.new(
+      origin: ENV.fetch("PRISM_BOT_ORIGIN"),
+      secret: ENV.fetch("PRISM_BOT_DELIVERY_SECRET"),
+      path_prefix: ENV.fetch("PRISM_BOT_PATH_PREFIX", "")
+    )
   )
   porter_command = JSON.parse(ENV.fetch("PRISM_PORTER_COMMAND_JSON", '["prism-porter"]'))
   unless porter_command.is_a?(Array) && porter_command.any? &&

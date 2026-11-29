@@ -14,9 +14,11 @@ module PrismHub
       ALERT_SUBSCRIPTIONS_MANAGE = "alert_subscriptions:manage".freeze
 
       TRADER_WATCH_DELIVER = "trader_watch:deliver".freeze
+      DELIVERY_ENDPOINTS_MANAGE = "delivery_endpoints:manage".freeze
 
       ALL = [
         TRADER_WATCH_DELIVER,
+        DELIVERY_ENDPOINTS_MANAGE,
         CHANNELS_READ,
         PUBLICATIONS_VALIDATE,
         PUBLICATIONS_PUBLISH,

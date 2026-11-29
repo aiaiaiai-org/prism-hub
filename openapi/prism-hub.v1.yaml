@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: Prism Hub API
-  version: 0.1.0-alpha.10
+  version: 0.1.0-alpha.11
   summary: Versioned client boundary for Prism control-plane operations
   description: >-
     Clients authenticate with client-scoped opaque Hub credentials and use
@@ -73,6 +73,57 @@ paths:
         "403": {description: Unauthorized principal or destination}
         "422": {description: Invalid or expired observation}
         "503": {description: Market delivery unavailable}
+  /api/v1/delivery-endpoint:
+    put:
+      operationId: putDeliveryEndpoint
+      summary: Register where Hub delivers this client's messages
+      description: >-
+        Requires delivery_endpoints:manage. A client registers its own endpoint: an https origin on a
+        public DNS name, an optional path prefix, and the shared secret Hub sends in
+        x-prism-bot-delivery-secret. Registering again replaces the endpoint. The secret is stored
+        sealed and is never returned. A client can only ever act on its own endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryEndpointRequest"
+      responses:
+        "200":
+          description: The registered endpoint, without its secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryEndpointResponse"
+        "401": {description: Invalid credential}
+        "403": {description: The client may not manage a delivery endpoint}
+        "422": {description: Invalid origin, path prefix or secret}
+    get:
+      operationId: getDeliveryEndpoint
+      summary: Read this client's delivery endpoint
+      description: Requires delivery_endpoints:manage. Never returns the secret.
+      responses:
+        "200":
+          description: The registered endpoint, or null
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryEndpointResponse"
+        "401": {description: Invalid credential}
+        "403": {description: The client may not manage a delivery endpoint}
+    delete:
+      operationId: deleteDeliveryEndpoint
+      summary: Remove this client's delivery endpoint
+      description: Requires delivery_endpoints:manage. Idempotent. Deliveries for this client stay queued.
+      responses:
+        "200":
+          description: No endpoint is registered any more
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryEndpointResponse"
+        "401": {description: Invalid credential}
+        "403": {description: The client may not manage a delivery endpoint}
   /healthz:
     get:
       operationId: getHealth
@@ -955,6 +1006,44 @@ components:
         alert_subscription:
           oneOf:
             - $ref: "#/components/schemas/AlertSubscriptionState"
+            - type: "null"
+    DeliveryEndpointRequest:
+      type: object
+      additionalProperties: false
+      required: [origin, path_prefix, secret]
+      properties:
+        origin:
+          type: string
+          maxLength: 255
+          pattern: "^https://[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+(:[0-9]{1,5})?$"
+          description: An https origin on a public DNS name. No path, credentials, query or fragment; IP addresses and internal names are refused.
+        path_prefix:
+          type: string
+          maxLength: 200
+          pattern: "^(/[A-Za-z0-9_-]+)*$"
+          description: Empty, or slash-separated segments the client is served under.
+        secret:
+          type: string
+          minLength: 32
+          maxLength: 256
+          pattern: "^[\\x21-\\x7e]+$"
+          writeOnly: true
+    DeliveryEndpointState:
+      type: object
+      additionalProperties: false
+      required: [origin, path_prefix, updated_at]
+      properties:
+        origin: {type: string}
+        path_prefix: {type: string}
+        updated_at: {type: string, format: date-time}
+    DeliveryEndpointResponse:
+      type: object
+      additionalProperties: false
+      required: [delivery_endpoint]
+      properties:
+        delivery_endpoint:
+          oneOf:
+            - $ref: "#/components/schemas/DeliveryEndpointState"
             - type: "null"
     TelegramSurfaceBindRequest:
       type: object
