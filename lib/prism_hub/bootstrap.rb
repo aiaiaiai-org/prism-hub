@@ -16,6 +16,11 @@ module PrismHub
           max_bytes: integer(env.fetch("PRISM_HUB_MAX_BODY_BYTES", "1048576"), "body limit")
         )
         binding_repository = Adapters::ActiveRecordTelegramSurfaceBindingRepository.new
+        endpoint_repository = Adapters::ActiveRecordDeliveryEndpointRepository.new(cipher: delivery_secret_cipher)
+        manage_delivery_endpoint = UseCases::ManageDeliveryEndpoint.new(repository: endpoint_repository, clock: clock)
+        delivery_endpoint = Interfaces::Http::DeliveryEndpointEndpoint.new(
+          manage_delivery_endpoint: manage_delivery_endpoint, request_body: request_body
+        )
 
         list_channels = UseCases::ListChannels.new(channel_repository: channels)
         resolve_actor = UseCases::ResolveWorkspaceActor.new(
@@ -64,6 +69,9 @@ module PrismHub
               raise ExecutionUnavailableError.new("hub.trader_watch.paused", "Trader Watch delivery is paused")
             },
             ["POST", "/api/v1/trader-watch/preview"] => trader_watch_preview_endpoint(env, logger, clock, request_body),
+            ["PUT", "/api/v1/delivery-endpoint"] => delivery_endpoint,
+            ["GET", "/api/v1/delivery-endpoint"] => delivery_endpoint,
+            ["DELETE", "/api/v1/delivery-endpoint"] => delivery_endpoint,
             ["POST", "/api/v1/actors/personal/resolve"] =>
               Interfaces::Http::PersonalActorResolutionEndpoint.new(
                 resolve_personal_actor: resolve_personal_actor,
@@ -115,6 +123,10 @@ module PrismHub
       end
 
       private
+
+      def delivery_secret_cipher
+        Adapters::DeliverySecretCipher.from_rails
+      end
 
       def trader_watch_preview_endpoint(env, logger, clock, body)
         porter = Adapters::SubprocessPorterGateway.new(

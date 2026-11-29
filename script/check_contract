@@ -11,6 +11,9 @@ contract = YAML.safe_load_file(path, aliases: false)
 expected_operations = {
   ["/api/v1/trader-watch/preview", "post"] => "previewTraderWatch",
   ["/api/v1/trader-watch/private-delivery", "post"] => "deliverPrivateTraderWatch",
+  ["/api/v1/delivery-endpoint", "put"] => "putDeliveryEndpoint",
+  ["/api/v1/delivery-endpoint", "get"] => "getDeliveryEndpoint",
+  ["/api/v1/delivery-endpoint", "delete"] => "deleteDeliveryEndpoint",
   ["/healthz", "get"] => "getHealth",
   ["/api/v1/actors/resolve", "post"] => "resolveActor",
   ["/api/v1/actors/onboard", "post"] => "onboardActor",
@@ -34,7 +37,7 @@ lifecycle_routes = %w[
 ].freeze
 
 raise "OpenAPI version drift" unless contract.fetch("openapi") == "3.1.0"
-raise "Hub API metadata version drift" unless contract.dig("info", "version") == "0.1.0-alpha.10"
+raise "Hub API metadata version drift" unless contract.dig("info", "version") == "0.1.0-alpha.11"
 
 expected_operations.each do |(route, method), operation_id|
   actual = contract.dig("paths", route, method, "operationId")
@@ -58,6 +61,18 @@ lifecycle_routes.each do |route|
   unless request_ref == "#/components/schemas/BotLifecycleRequest"
     raise "POST #{route} must use the provider-evidence lifecycle request"
   end
+end
+
+endpoint_request = contract.dig("components", "schemas", "DeliveryEndpointRequest")
+unless endpoint_request.fetch("additionalProperties") == false &&
+    endpoint_request.fetch("required").sort == %w[origin path_prefix secret] &&
+    endpoint_request.dig("properties", "secret", "writeOnly") == true
+  raise "a delivery endpoint registration must carry exactly origin, path_prefix and a write-only secret"
+end
+
+endpoint_state = contract.dig("components", "schemas", "DeliveryEndpointState")
+unless endpoint_state.fetch("properties").keys.sort == %w[origin path_prefix updated_at]
+  raise "a delivery endpoint must never be read back with its secret"
 end
 
 alert_save = contract.dig("components", "schemas", "AlertSubscriptionSaveRequest")

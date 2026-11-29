@@ -34,6 +34,13 @@ All notable changes to Prism Hub will be documented here.
 
 ### Added
 
+- Delivery endpoints are data, not deployment configuration (API version `0.1.0-alpha.11`). A client with
+  `delivery_endpoints:manage` registers where Hub delivers its messages with
+  `PUT /api/v1/delivery-endpoint` (`origin`, `path_prefix`, `secret`), reads it with `GET` (never the secret)
+  and removes it with `DELETE`. The secret is stored sealed with a key derived from `SECRET_KEY_BASE`. The
+  delivery worker sends each message to the endpoint of the client that owns the surface;
+  `PRISM_BOT_ORIGIN`, `PRISM_BOT_DELIVERY_SECRET` and `PRISM_BOT_PATH_PREFIX` remain the endpoint of any client
+  that has not registered one (h-ua-bot today), so nothing changes until a client registers.
 - `POST /api/v1/telegram/surfaces/bind` is now part of the OpenAPI contract (API version
   `0.1.0-alpha.10`), and `bot_instance_id` is optional: omitted, it is the calling bot's own
   instance in that workspace. Bot instance identifiers are not part of the public API, so a client
