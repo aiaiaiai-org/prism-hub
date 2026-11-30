@@ -17,7 +17,8 @@ module PrismHub
         invalid! unless workspace.is_a?(String) && Domain::Channel::REFERENCE_PATTERN.match?(workspace)
         artifact, expires = fresh_artifact(document)
         binding = private_binding(context, workspace)
-        intent = @porter.build_delivery_intent(artifact: artifact, routes: [{"artifact_kind" => KIND, "logical_context" => binding.logical_context}],
+        intent = @porter.build_delivery_intent(artifact: artifact,
+          routes: [{"artifact_kind" => artifact.fetch("artifact_kind"), "logical_context" => binding.logical_context}],
           chunk_max_chars: binding.text_max_chars)
         binding = private_binding(context, workspace)
         fresh!(expires)
