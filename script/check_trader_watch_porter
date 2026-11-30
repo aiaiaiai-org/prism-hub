@@ -8,18 +8,50 @@ require_relative "../lib/prism_hub"
 porter = PrismHub::Adapters::SubprocessPorterGateway.new(
   command: JSON.parse(ENV.fetch("PRISM_PORTER_COMMAND_JSON")), logger: Logger.new($stderr)
 )
-kind = PrismHub::UseCases::PreviewTraderWatch::KIND
-intent = porter.build_delivery_intent(
-  artifact: {
-    "artifact_kind" => kind, "artifact_id" => "trading-lab-lead-opening-1",
-    "payload" => {
-      "schema_version" => "trading-lab.lead-opening.v1", "venue" => "OKX",
-      "trader_code" => "CEB867A1A00B6682", "instrument" => "BTC-USDT-SWAP", "side" => "long",
-      "exchange_opened_at" => "2026-11-28T11:59:40.000000Z", "observed_at" => "2026-11-28T12:00:00.000000Z",
-      "detection_lag_seconds" => "20.000"
-    }
-  },
-  routes: [{"artifact_kind" => kind, "logical_context" => {"workspace" => "preview", "channel" => "market.trader-watch"}}],
-  chunk_max_chars: PrismHub::Domain::TelegramSurfaceBinding::TEXT_MAX_CHARS
-)
-abort "Trader Watch rendering mismatch" unless intent.text.include?("OKX · BTC-USDT-SWAP · LONG")
+trader = "CEB867A1A00B6682"
+record = {"verdict" => "mixed", "trades_measured" => 25, "min_trades" => 20, "hit_rate" => "0.6", "hit_rate_lower_bound" => "0.41",
+          "average_return" => "0.002"}
+stake = {"leverage" => "10.0", "margin" => "20.0", "size" => "2.0", "open_price" => "100.0"}
+quote = {"status" => "fresh", "last" => "101.0", "bid" => "101.0", "ask" => "102.0", "entry_price" => "102.0",
+         "entry_slippage_bps" => "200.0", "exchange_updated_at" => "2026-11-28T12:00:29.000000Z", "fetched_at" => "2026-11-28T12:00:30.000000Z"}
+opening = {
+  "schema_version" => "trading-lab.lead-opening.v1", "venue" => "OKX",
+  "trader_code" => trader, "instrument" => "BTC-USDT-SWAP", "side" => "long",
+  "exchange_opened_at" => "2026-11-28T11:59:40.000000Z", "observed_at" => "2026-11-28T12:00:00.000000Z",
+  "detection_lag_seconds" => "20.000"
+}
+# Every kind of Trader Watch news the hub accepts, each rendered by the Porter shipped in the image.
+cases = {
+  "trading.lead-opening" => [
+    ["trading-lab-lead-opening-1", opening, "OKX · BTC-USDT-SWAP · LONG"],
+    ["trading-lab-lead-opening-2", opening.merge("schema_version" => "trading-lab.lead-opening.v2", "stake" => stake, "quote" => quote,
+                                                  "trader_record" => record), "Ціна входу для вас: 102"]
+  ],
+  "trading.lead-close" => [[
+    "trading-lab-lead-close-3",
+    {"schema_version" => "trading-lab.lead-close.v1", "venue" => "OKX", "trader_code" => trader, "instrument" => "BTC-USDT-SWAP",
+     "side" => "long", "stake" => stake, "close_price" => "112.0", "exchange_opened_at" => "2026-11-28T12:00:20.000Z",
+     "exchange_closed_at" => "2026-11-28T12:01:25.000Z", "observed_at" => "2026-11-28T12:01:30.000000Z", "held_seconds" => "65",
+     "trader_return" => "0.12", "trader_return_levered" => "1.2", "follower_return" => "0.175471", "follower_unmeasured_reason" => nil,
+     "trader_record" => record},
+    "ЗАКРИТО"
+  ]],
+  "trading.lead-loss-streak" => [[
+    "trading-lab-lead-loss-streak-4",
+    {"schema_version" => "trading-lab.lead-loss-streak.v1", "venue" => "OKX", "trader_code" => trader, "losses" => 2,
+     "last_closed_at" => "2026-11-28T12:01:25.000Z", "pnl_ratios" => %w[-0.2 -0.1], "observed_at" => "2026-11-28T12:01:30.000000Z",
+     "trader_record" => record},
+    "програв 2 угоди поспіль"
+  ]]
+}
+cases.each do |kind, examples|
+  abort "Hub does not know #{kind}" unless PrismHub::UseCases::PreviewTraderWatch::ARTIFACTS.key?(kind)
+  examples.each do |id, payload, expected|
+    intent = porter.build_delivery_intent(
+      artifact: {"artifact_kind" => kind, "artifact_id" => id, "payload" => payload},
+      routes: [{"artifact_kind" => kind, "logical_context" => {"workspace" => "preview", "channel" => "market.trader-watch"}}],
+      chunk_max_chars: PrismHub::Domain::TelegramSurfaceBinding::TEXT_MAX_CHARS
+    )
+    abort "Trader Watch rendering mismatch for #{id}" unless intent.text.include?(expected)
+  end
+end
