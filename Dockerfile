@@ -15,7 +15,7 @@ RUN cargo install --locked --root /out \
 
 # Porter renders what the hub queues. It is a plain Ruby program with no gems.
 FROM ruby:4.0.6-slim AS porter
-ARG PRISM_PORTER_REV=74234136af6df4a9ac8eb537c900e8b8ea7c4fbc
+ARG PRISM_PORTER_REV=adcfc40dd8ddfe4599360c6258783271ac91f1e4
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends git ca-certificates \
     && rm -rf /var/lib/apt/lists/*
