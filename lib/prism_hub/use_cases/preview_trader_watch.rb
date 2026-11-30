@@ -6,6 +6,15 @@ module PrismHub
     class PreviewTraderWatch
       CHANNEL = "market.trader-watch".freeze
       KIND = "trading.lead-opening".freeze
+      # Every kind of Trading Lab news Market may hand over for a private chat: the artifact id it
+      # must carry and the payload schemas Porter renders for it. Hub learns no more than this.
+      ARTIFACTS = {
+        KIND => {id: /\Atrading-lab-lead-opening-[1-9]\d{0,18}\z/,
+                 schemas: %w[trading-lab.lead-opening.v1 trading-lab.lead-opening.v2].freeze},
+        "trading.lead-close" => {id: /\Atrading-lab-lead-close-[1-9]\d{0,18}\z/, schemas: %w[trading-lab.lead-close.v1].freeze},
+        "trading.lead-loss-streak" => {id: /\Atrading-lab-lead-loss-streak-[1-9]\d{0,18}\z/,
+                                       schemas: %w[trading-lab.lead-loss-streak.v1].freeze}
+      }.freeze
 
       def initialize(products:, porter:, clock:)
         @products, @porter, @clock = products, porter, clock
@@ -15,7 +24,7 @@ module PrismHub
         authorize!(context)
         invalid! unless document.keys.sort == %w[artifact expires_at]
         artifact, expires = fresh_artifact(document)
-        route = {"artifact_kind" => KIND, "logical_context" => {"workspace" => "preview", "channel" => CHANNEL}}
+        route = {"artifact_kind" => artifact.fetch("artifact_kind"), "logical_context" => {"workspace" => "preview", "channel" => CHANNEL}}
         @porter.build_delivery_intent(artifact: artifact, routes: [route], chunk_max_chars: Domain::TelegramSurfaceBinding::TEXT_MAX_CHARS)
         fresh!(expires)
         {"status" => "rendered", "artifact_id" => artifact.fetch("artifact_id")}
@@ -31,14 +40,19 @@ module PrismHub
 
       def fresh_artifact(document)
         artifact = document["artifact"]
-        invalid! unless artifact.is_a?(Hash) && artifact.keys.sort == %w[artifact_id artifact_kind payload] &&
-          artifact["artifact_kind"] == KIND && /\Atrading-lab-lead-opening-[1-9]\d{0,18}\z/.match?(artifact["artifact_id"].to_s) &&
-          artifact["payload"].is_a?(Hash) && artifact["payload"]["schema_version"] == "trading-lab.lead-opening.v1"
+        invalid! unless known_artifact?(artifact)
         expires = utc_time(document["expires_at"])
         observed = utc_time(artifact["payload"]["observed_at"])
         invalid! unless observed <= @clock.call && expires > observed && expires <= observed + 900
         fresh!(expires)
         [artifact, expires]
+      end
+
+      def known_artifact?(artifact)
+        return false unless artifact.is_a?(Hash) && artifact.keys.sort == %w[artifact_id artifact_kind payload]
+        contract = ARTIFACTS[artifact["artifact_kind"]]
+        contract && contract.fetch(:id).match?(artifact["artifact_id"].to_s) && artifact["payload"].is_a?(Hash) &&
+          contract.fetch(:schemas).include?(artifact["payload"]["schema_version"])
       end
 
       def utc_time(value)

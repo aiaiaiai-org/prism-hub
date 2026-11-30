@@ -59,6 +59,56 @@ class DeliverTraderWatchTest < Minitest::Test
     assert_equal [[:card, 123]], @sent
   end
 
+  def artifact(kind, id, schema)
+    {"artifact_id" => id, "artifact_kind" => kind, "payload" => {"schema_version" => schema, "observed_at" => @now.iso8601}}
+  end
+
+  def test_every_kind_of_trading_lab_news_is_delivered_on_its_own_route
+    [
+      ["trading.lead-opening", "trading-lab-lead-opening-2", "trading-lab.lead-opening.v2"],
+      ["trading.lead-close", "trading-lab-lead-close-3", "trading-lab.lead-close.v1"],
+      ["trading.lead-loss-streak", "trading-lab-lead-loss-streak-4", "trading-lab.lead-loss-streak.v1"]
+    ].each do |kind, id, schema|
+      @document["artifact"] = artifact(kind, id, schema)
+      @sent.clear
+      assert_equal "sent", deliver.fetch("status"), kind
+      assert_equal [[:card, 123]], @sent
+    end
+  end
+
+  def test_the_route_handed_to_porter_names_the_artifacts_own_kind
+    @document["artifact"] = artifact("trading.lead-close", "trading-lab-lead-close-3", "trading-lab.lead-close.v1")
+    kinds = []
+    context = @context
+    binding = @binding
+    actor = Struct.new(:workspace_id, :user_identity).new(WORKSPACE, Struct.new(:id).new("person"))
+    service = PrismHub::UseCases::DeliverTraderWatch.new(
+      products: port(:authorise_product) { |product_id:| context if product_id == "0xda-market" },
+      instances: port(:find) { |**| Struct.new(:id, :active?).new("bot", true) }, surfaces: port(:find_by_logical_context) { |**| binding },
+      actors: port(:call) { |subject_id:, **| actor if subject_id == "123" },
+      porter: port(:build_delivery_intent) { |routes:, **| kinds.concat(routes.map { |route| route.fetch("artifact_kind") }) && :card },
+      bot: port(:deliver) { |**| nil }, clock: -> { @now }
+    )
+    service.call(context: @context, document: @document)
+    assert_equal ["trading.lead-close"], kinds
+  end
+
+  def test_an_artifact_must_match_its_kind_and_a_known_schema
+    [
+      ["trading.lead-close", "trading-lab-lead-opening-3", "trading-lab.lead-close.v1"],
+      ["trading.lead-close", "trading-lab-lead-close-3", "trading-lab.lead-opening.v2"],
+      ["trading.lead-opening", "trading-lab-lead-opening-3", "trading-lab.lead-opening.v3"],
+      ["trading.lead-opening", "trading-lab-lead-close-3", "trading-lab.lead-opening.v1"],
+      ["trading.lead-loss-streak", "trading-lab-lead-loss-streak-0", "trading-lab.lead-loss-streak.v1"],
+      ["trading.lead-anything", "trading-lab-lead-anything-3", "trading-lab.lead-anything.v1"],
+      ["mail.digest", "trading-lab-lead-opening-3", "trading-lab.lead-opening.v1"]
+    ].each do |kind, id, schema|
+      @document["artifact"] = artifact(kind, id, schema)
+      assert_raises(PrismHub::InputError, [kind, id, schema].inspect) { deliver }
+    end
+    assert_empty @sent
+  end
+
   def test_foreign_workspace_and_group_are_denied
     @document["workspace_id"] = "personal-b"
     assert_raises(PrismHub::AuthorisationError) { deliver }
