@@ -74,9 +74,21 @@ module PrismHub
         status = Integer(head.lines.first.split(" ", 3)[1])
         headers = head.lines.drop(1).to_h { |line| line.split(":", 2).then { |name, value| [name.strip.downcase, value.to_s.strip] } }
         body = dechunk(body.to_s) if headers["transfer-encoding"].to_s.casecmp?("chunked")
-        {status: status, document: body.to_s.empty? ? {} : JSON.parse(body.force_encoding(Encoding::UTF_8))}
-      rescue ArgumentError, TypeError, NoMethodError, JSON::ParserError
+        {status: status, document: document(status, body.to_s.dup.force_encoding(Encoding::UTF_8))}
+      rescue ArgumentError, TypeError, NoMethodError
         raise StateUnavailableError.new("hub.state.unavailable", "the state service answered something unreadable")
+      end
+
+      # A request the service cannot even read (its framework answers a plain text 4xx) is the
+      # caller's refusal, not an outage.
+      def document(status, body)
+        return {} if body.empty?
+
+        JSON.parse(body)
+      rescue JSON::ParserError
+        raise StateUnavailableError.new("hub.state.unavailable", "the state service answered something unreadable") unless status.between?(400, 499)
+
+        {"error" => "invalid_request", "message" => body.lines.first.to_s.strip[0, 200]}
       end
 
       def dechunk(body)

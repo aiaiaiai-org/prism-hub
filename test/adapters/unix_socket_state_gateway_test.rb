@@ -89,6 +89,14 @@ class UnixSocketStateGatewayTest < Minitest::Test
     end
   end
 
+  def test_a_request_the_service_cannot_read_is_a_refusal_not_an_outage
+    plain = "HTTP/1.1 422 Unprocessable Entity\r\ncontent-type: text/plain\r\ncontent-length: 27\r\n\r\nFailed to deserialize the J"
+    with_service([plain]) do |gateway,|
+      error = assert_raises(PrismHub::StateRefusal) { gateway.issue(kind: "Bad", subject: "s", by: "client-a", body: {}, keys: [], offers: []) }
+      assert_equal ["invalid_request", 422], [error.code, error.status]
+    end
+  end
+
   def test_a_chunked_answer_is_read
     body = JSON.generate({"id" => 5})
     chunked = "HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n#{body.bytesize.to_s(16)}\r\n#{body}\r\n0\r\n\r\n"

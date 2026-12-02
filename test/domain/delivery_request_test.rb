@@ -91,6 +91,19 @@ class DeliveryRequestTest < Minitest::Test
     assert_nil PrismHub::Domain::DeliveryRequest.from_h(JSON.parse(JSON.generate(build.to_h))).view
   end
 
+  def test_offers_ride_the_view_to_the_bot_and_a_view_without_them_stores_as_before
+    view = PrismHub::Domain::DeliveryView.new(offers: [{"id" => "follow", "ref" => "rec-7.v1"}])
+    assert_equal [{"id" => "follow", "ref" => "rec-7.v1"}], view.to_bot["offers"]
+    restored = PrismHub::Domain::DeliveryRequest.from_h(JSON.parse(JSON.generate(build(view: view).to_h)))
+    assert_equal view.offers, restored.view.offers
+    refute PrismHub::Domain::DeliveryView.new(silent: true).to_h.key?("offers"), "stored views are unchanged"
+    refute PrismHub::Domain::DeliveryView.new(silent: true).to_bot.key?("offers")
+    [[{"id" => "Follow", "ref" => "r"}], [{"id" => "follow"}], [{"id" => "a", "ref" => "r"}] * 2, [{"id" => "follow", "ref" => "has space"}], "follow",
+     Array.new(5) { |index| {"id" => "a#{index}", "ref" => "r"} }].each do |bad|
+      assert_raises(PrismHub::InputError, bad.inspect) { PrismHub::Domain::DeliveryView.new(offers: bad) }
+    end
+  end
+
   def test_a_view_refuses_what_the_bot_would_refuse
     [
       {edit_message_id: 0},
