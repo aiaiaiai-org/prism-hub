@@ -59,6 +59,17 @@ paths:
               properties:
                 workspace_id: {type: string}
                 expires_at: {type: string, format: date-time}
+                offers:
+                  type: array
+                  maxItems: 4
+                  description: Actions a person may take on the message. Hub passes them to the bot to draw and never reads a ref.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [id, ref]
+                    properties:
+                      id: {type: string, pattern: '^[a-z][a-z0-9_]{0,31}$'}
+                      ref: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$'}
                 artifact:
                   type: object
                   additionalProperties: false
@@ -147,6 +158,38 @@ paths:
         "404": {description: No such record of this client}
         "409": {description: The record has moved on since the version the client saw}
         "422": {description: The change breaks a record rule}
+        "503": {description: The state service is unavailable}
+  /api/v1/records/act:
+    post:
+      operationId: actOnRecord
+      summary: Report that a person took an offer a record carries
+      description: >-
+        Requires records:write. The client that issued the record names it by kind and subject, the
+        offer taken and the person by an opaque reference of its own. Hub adds the version itself
+        (`acted`, from `prism-hub`), so no client can make it look like another's. Taking the same
+        offer again, or after it closed, is refused. A record another client issued is reported as
+        not found.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind, subject, offer, actor]
+              properties:
+                kind: {type: string}
+                subject: {type: string}
+                offer: {type: string}
+                actor: {type: string, maxLength: 128}
+      responses:
+        "200": {description: "kind, subject and the new version number"}
+        "400": {description: Unknown or missing field}
+        "401": {description: Invalid credential}
+        "403": {description: The client may not write records}
+        "404": {description: No such record of this client}
+        "409": {description: The record moved on while the offer was taken; try again}
+        "422": {description: The offer is closed or was already taken by this person}
         "503": {description: The state service is unavailable}
   /api/v1/delivery-endpoint:
     put:

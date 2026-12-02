@@ -11,6 +11,7 @@ module PrismHub
           /api/v1/delivery-endpoint
           /api/v1/records
           /api/v1/records/revise
+          /api/v1/records/act
           /api/v1/actors/onboard
           /api/v1/actors/personal/resolve
           /api/v1/actors/resolve

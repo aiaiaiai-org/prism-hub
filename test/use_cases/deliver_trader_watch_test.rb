@@ -26,12 +26,14 @@ class DeliverTraderWatchTest < Minitest::Test
     bot = Struct.new(:id, :active?).new("bot", true)
     @sent = []
     sent = @sent
+    @views = []
+    views = @views
     @service = PrismHub::UseCases::DeliverTraderWatch.new(
       products: port(:authorise_product) { |product_id:| context if product_id == "0xda-market" },
       instances: port(:find) { |**| bot }, surfaces: port(:find_by_logical_context) { |**| binding },
       actors: port(:call) { |subject_id:, **| actor if subject_id == "123" },
       porter: port(:build_delivery_intent) { |**| :card },
-      bot: port(:deliver) { |intent:, binding:| sent << [intent, binding.chat_id] }, clock: -> { @now }
+      bot: port(:deliver) { |intent:, binding:, view: nil| (views << view) && (sent << [intent, binding.chat_id]) }, clock: -> { @now }
     )
     @document = {"workspace_id" => WORKSPACE, "expires_at" => (@now + 900).iso8601,
       "artifact" => {"artifact_id" => "trading-lab-lead-opening-1", "artifact_kind" => "trading.lead-opening",
@@ -57,6 +59,17 @@ class DeliverTraderWatchTest < Minitest::Test
   def test_acceptance_is_returned_after_transport
     assert_equal "sent", deliver.fetch("status")
     assert_equal [[:card, 123]], @sent
+  end
+
+  def test_offers_reach_the_bot_as_a_view_and_a_delivery_without_them_is_unchanged
+    offered = @document.merge("offers" => [{"id" => "follow", "ref" => "rec-7.v1"}])
+    assert_equal "sent", @service.call(context: @context, document: offered).fetch("status")
+    assert_equal [{"id" => "follow", "ref" => "rec-7.v1"}], @views.last.to_bot["offers"]
+    @service.call(context: @context, document: @document)
+    assert_equal [[:card, 123], [:card, 123]], @sent
+    assert_nil @views.last, "a delivery without offers passes no view"
+    assert_raises(PrismHub::InputError) { @service.call(context: @context, document: @document.merge("offers" => [{"id" => "Follow", "ref" => "x"}])) }
+    assert_raises(PrismHub::InputError) { @service.call(context: @context, document: @document.merge("offers" => [], "extra" => 1)) }
   end
 
   def artifact(kind, id, schema)

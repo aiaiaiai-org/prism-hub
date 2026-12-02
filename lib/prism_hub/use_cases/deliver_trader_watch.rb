@@ -12,7 +12,7 @@ module PrismHub
 
       def call(context:, document:)
         authorize!(context)
-        invalid! unless document.keys.sort == %w[artifact expires_at workspace_id]
+        invalid! unless (%w[artifact expires_at workspace_id] - document.keys).empty? && (document.keys - %w[artifact expires_at workspace_id offers]).empty?
         workspace = document["workspace_id"]
         invalid! unless workspace.is_a?(String) && Domain::Channel::REFERENCE_PATTERN.match?(workspace)
         artifact, expires = fresh_artifact(document)
@@ -22,7 +22,10 @@ module PrismHub
           chunk_max_chars: binding.text_max_chars)
         binding = private_binding(context, workspace)
         fresh!(expires)
-        @bot.deliver(intent: intent, binding: binding)
+        # A view is passed only when there is something for the bot to draw, so a delivery without
+        # offers reaches the bot exactly as it always did.
+        extra = document.key?("offers") ? {view: Domain::DeliveryView.new(offers: document["offers"])} : {}
+        @bot.deliver(intent: intent, binding: binding, **extra)
         {"status" => "sent", "artifact_id" => artifact.fetch("artifact_id")}
       end
 

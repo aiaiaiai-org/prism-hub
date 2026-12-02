@@ -152,10 +152,13 @@ module PrismHub
         socket = env["PRISM_STATE_SOCKET"].to_s
         return {} if socket.empty?
 
-        admit = UseCases::AdmitRecord.new(state: Adapters::UnixSocketStateGateway.new(socket_path: socket))
+        state = Adapters::UnixSocketStateGateway.new(socket_path: socket)
+        admit = UseCases::AdmitRecord.new(state: state)
+        act = UseCases::ActOnRecord.new(state: state)
         {
           ["POST", "/api/v1/records"] => Interfaces::Http::RecordEndpoint.new(admit_record: admit, operation: :issue, request_body: request_body),
-          ["POST", "/api/v1/records/revise"] => Interfaces::Http::RecordEndpoint.new(admit_record: admit, operation: :revise, request_body: request_body)
+          ["POST", "/api/v1/records/revise"] => Interfaces::Http::RecordEndpoint.new(admit_record: admit, operation: :revise, request_body: request_body),
+          ["POST", "/api/v1/records/act"] => Interfaces::Http::RecordEndpoint.new(admit_record: act, operation: :call, request_body: request_body)
         }
       end
 

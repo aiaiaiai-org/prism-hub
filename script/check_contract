@@ -13,6 +13,7 @@ expected_operations = {
   ["/api/v1/trader-watch/private-delivery", "post"] => "deliverPrivateTraderWatch",
   ["/api/v1/records", "post"] => "issueRecord",
   ["/api/v1/records/revise", "post"] => "reviseRecord",
+  ["/api/v1/records/act", "post"] => "actOnRecord",
   ["/api/v1/delivery-endpoint", "put"] => "putDeliveryEndpoint",
   ["/api/v1/delivery-endpoint", "get"] => "getDeliveryEndpoint",
   ["/api/v1/delivery-endpoint", "delete"] => "deleteDeliveryEndpoint",

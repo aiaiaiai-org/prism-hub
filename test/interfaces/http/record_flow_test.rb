@@ -50,7 +50,7 @@ class RecordFlowTest < Minitest::Test
       when %r{\AGET /v1/records\?}
         subject = URI.decode_www_form(line.split(" ")[1].split("?", 2)[1]).to_h["subject"]
         owner = (subject == "mine") ? @owner : "client-somebody-else"
-        [200, {"id" => 7, "record" => {"versions" => [{"by" => owner}]}}]
+        [200, {"id" => 7, "record" => {"versions" => [{"by" => owner}]}, "current" => {"version" => 1}}]
       when %r{\APOST /v1/records/7/versions HTTP}
         [200, {"id" => 7, "version" => {"number" => body["expected"] + 1}}]
       end
@@ -111,6 +111,17 @@ class RecordFlowTest < Minitest::Test
 
     taking = call("POST", "/api/v1/records/revise", {"kind" => "example.position", "subject" => "mine", "expected" => 1, "event" => "acted"}, @token)
     assert_equal 422, taking.status
+  end
+
+  def test_a_client_reports_that_a_person_took_an_offer_and_the_version_is_the_hubs
+    taken = call("POST", "/api/v1/records/act", {"kind" => "example.position", "subject" => "mine", "offer" => "follow", "actor" => "owner-ref-1"}, @token)
+    assert_equal [200, 2], [taken.status, body(taken)["version"]]
+    sent = @state.requests.last.last
+    assert_equal ["prism-hub", "acted", 1, {"offer" => "follow", "actor" => "owner-ref-1"}], [sent["by"], sent["event"], sent["expected"], sent["action"]]
+
+    theirs = call("POST", "/api/v1/records/act", {"kind" => "example.position", "subject" => "theirs", "offer" => "follow", "actor" => "owner-ref-1"}, @token)
+    assert_equal [404, "hub.records.not_found"], [theirs.status, body(theirs).dig("error", "code")]
+    assert_equal 400, call("POST", "/api/v1/records/act", {"kind" => "example.position", "subject" => "mine", "offer" => "follow"}, @token).status
   end
 
   def test_without_the_state_socket_the_routes_do_not_exist_and_an_unreachable_state_is_503
