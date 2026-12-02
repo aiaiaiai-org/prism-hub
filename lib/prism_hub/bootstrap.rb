@@ -69,6 +69,7 @@ module PrismHub
               trader_watch_delivery_endpoint(env, logger, clock, resolve_personal_actor, request_body, endpoint_repository),
             ["POST", "/api/v1/trader-watch/preview"] => trader_watch_preview_endpoint(env, logger, clock, request_body),
             ["PUT", "/api/v1/delivery-endpoint"] => delivery_endpoint,
+            **record_routes(env, request_body),
             ["GET", "/api/v1/delivery-endpoint"] => delivery_endpoint,
             ["DELETE", "/api/v1/delivery-endpoint"] => delivery_endpoint,
             ["POST", "/api/v1/actors/personal/resolve"] =>
@@ -143,6 +144,19 @@ module PrismHub
         lambda do |request, authorisation_context:|
           Interfaces::Http::JsonResponse.call(200, delivery.call(context: authorisation_context, document: body.parse(request)))
         end
+      end
+
+      # Records need the state service. Without PRISM_STATE_SOCKET the routes do not exist, so a hub
+      # that is not given the state still starts and everything else works.
+      def record_routes(env, request_body)
+        socket = env["PRISM_STATE_SOCKET"].to_s
+        return {} if socket.empty?
+
+        admit = UseCases::AdmitRecord.new(state: Adapters::UnixSocketStateGateway.new(socket_path: socket))
+        {
+          ["POST", "/api/v1/records"] => Interfaces::Http::RecordEndpoint.new(admit_record: admit, operation: :issue, request_body: request_body),
+          ["POST", "/api/v1/records/revise"] => Interfaces::Http::RecordEndpoint.new(admit_record: admit, operation: :revise, request_body: request_body)
+        }
       end
 
       def trader_watch_preview_endpoint(env, logger, clock, body)

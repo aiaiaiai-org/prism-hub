@@ -73,6 +73,81 @@ paths:
         "403": {description: Unauthorized principal or destination}
         "422": {description: Invalid or expired observation}
         "503": {description: Market delivery unavailable}
+  /api/v1/records:
+    post:
+      operationId: issueRecord
+      summary: Bring a record into Prism
+      description: >-
+        Requires records:write. Hub stamps the record with who brought it (the authenticated client),
+        so a client cannot name another source. A record has a kind, a subject unique within its kind,
+        a JSON body, keys a subscription can match, and offers: actions a person may take, each
+        optionally open until a time. Issuing the same record again returns it unchanged. The route
+        exists only on a Hub given the state service (PRISM_STATE_SOCKET).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind, subject, body]
+              properties:
+                kind: {type: string, description: "Two or more dot-separated lowercase words"}
+                subject: {type: string, maxLength: 128}
+                body: {type: object}
+                keys: {type: array, maxItems: 64, items: {type: string, maxLength: 128}}
+                offers:
+                  type: array
+                  maxItems: 8
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [id]
+                    properties:
+                      id: {type: string}
+                      until: {type: string, format: date-time}
+      responses:
+        "200": {description: "The record as it now stands: kind, subject, version, status, open offers"}
+        "400": {description: Unknown or missing field}
+        "401": {description: Invalid credential}
+        "403": {description: The client may not write records}
+        "409": {description: The kind and subject belong to a different record}
+        "422": {description: The state service refused the record}
+        "503": {description: The state service is unavailable}
+  /api/v1/records/revise:
+    post:
+      operationId: reviseRecord
+      summary: Give one of the caller's own records a new version
+      description: >-
+        Requires records:write. The client names the record by kind and subject and the version it
+        saw (expected). It may supersede it (new body, keys or offers), resolve it, expire it or
+        retract it. A record another client issued is reported as not found. Taking an offer is not
+        here: that version is Hub's own.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind, subject, expected, event]
+              properties:
+                kind: {type: string}
+                subject: {type: string}
+                expected: {type: integer, minimum: 1}
+                event: {enum: [superseded, resolved, expired, retracted]}
+                body: {type: object}
+                keys: {type: array, items: {type: string}}
+                offers: {type: array, items: {type: object}}
+      responses:
+        "200": {description: "kind, subject and the new version number"}
+        "400": {description: Unknown or missing field}
+        "401": {description: Invalid credential}
+        "403": {description: The client may not write records}
+        "404": {description: No such record of this client}
+        "409": {description: The record has moved on since the version the client saw}
+        "422": {description: The change breaks a record rule}
+        "503": {description: The state service is unavailable}
   /api/v1/delivery-endpoint:
     put:
       operationId: putDeliveryEndpoint
