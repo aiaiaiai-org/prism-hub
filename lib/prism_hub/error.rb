@@ -34,4 +34,14 @@ module PrismHub
   class PublicUserIdConflictError < Error; end
   class IdentityOnboardingDeniedError < Error; end
   class AuthorisationError < Error; end
+  class StateUnavailableError < Error; end
+  # The state service refused a request. `code` is its own error name.
+  class StateRefusal < Error
+    attr_reader :status
+
+    def initialize(code, message, status:)
+      super(code, message)
+      @status = status
+    end
+  end
 end

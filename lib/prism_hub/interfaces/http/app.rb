@@ -9,6 +9,8 @@ module PrismHub
           /api/v1/trader-watch/preview
           /api/v1/trader-watch/private-delivery
           /api/v1/delivery-endpoint
+          /api/v1/records
+          /api/v1/records/revise
           /api/v1/actors/onboard
           /api/v1/actors/personal/resolve
           /api/v1/actors/resolve
@@ -49,7 +51,7 @@ module PrismHub
 
           endpoint = @routes[[request.request_method, request.path_info]]
           return endpoint.call(request, authorisation_context: authorisation_context) if endpoint
-          return method_not_allowed(request_id) if API_PATHS.include?(request.path_info)
+          return method_not_allowed(request_id) if API_PATHS.include?(request.path_info) && routed_path?(request.path_info)
 
           JsonResponse.error(404, "hub.http.not_found", "endpoint not found", request_id: request_id)
         rescue AuthorisationError => error
@@ -60,11 +62,18 @@ module PrismHub
           JsonResponse.error(409, error.code, error.message, details: error.details, request_id: request_id)
         rescue TelegramSurfaceBindingNotFoundError => error
           JsonResponse.error(404, error.code, error.message, details: error.details, request_id: request_id)
-        rescue ExecutionUnavailableError => error
+        rescue StateRefusal => error
+          JsonResponse.error(state_status(error), "hub.records.#{error.code}", error.message, request_id: request_id)
+        rescue ExecutionUnavailableError, StateUnavailableError => error
           JsonResponse.error(503, error.code, error.message, request_id: request_id)
         rescue StandardError => error
           @logger.error("hub_request_failed request_id=#{request_id} error_class=#{error.class.name}")
           JsonResponse.error(500, "hub.internal", "an unexpected internal error occurred", request_id: request_id)
+        end
+
+        # A path whose routes are not wired (records without a state service) does not exist.
+        def routed_path?(path)
+          @routes.keys.any? { |(_method, routed)| routed == path }
         end
 
         def health_request?(request)
@@ -84,12 +93,21 @@ module PrismHub
           [status, headers.merge("x-request-id" => request_id), body]
         end
 
+        # The state service's refusals keep their meaning: a missing record is 404, a clash 409, the rest 422.
+        def state_status(error)
+          return 404 if error.status == 404
+          return 409 if error.status == 409
+
+          422
+        end
+
         def input_status(error)
           case error.code
           when "hub.http.body.invalid_json", "hub.actor.request.invalid", "hub.actor.workspace_id.invalid",
             "hub.actor_onboarding.request.invalid", "hub.personal_actor.request.invalid",
             "hub.bot_instance.request.invalid", "hub.alert_subscription.request.invalid",
-            "hub.telegram_surface_binding.request.invalid", "hub.delivery_endpoint.request.invalid"
+            "hub.telegram_surface_binding.request.invalid", "hub.delivery_endpoint.request.invalid",
+            "hub.records.request.invalid"
             400
           when /^hub\.provider_subject\./
             400
