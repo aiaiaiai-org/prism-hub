@@ -72,6 +72,19 @@ class DeliverTraderWatchTest < Minitest::Test
     assert_raises(PrismHub::InputError) { @service.call(context: @context, document: @document.merge("offers" => [], "extra" => 1)) }
   end
 
+  def test_a_close_can_change_the_card_the_bot_sent_earlier_and_nothing_else_can
+    close = @document.merge("artifact" => artifact("trading.lead-close", "trading-lab-lead-close-1", "trading-lab.lead-close.v1"))
+    assert_equal "sent", @service.call(context: @context, document: close.merge("edit_message_id" => 701)).fetch("status")
+    assert_equal({"edit_message_id" => 701}, @views.last.to_bot)
+    refused = assert_raises(PrismHub::InputError) { @service.call(context: @context, document: @document.merge("edit_message_id" => 701)) }
+    assert_equal "hub.trader_watch.edit.invalid", refused.code, "an opening never replaces a card"
+    @document = close
+    assert_raises(PrismHub::InputError) { @service.call(context: @context, document: @document.merge("edit_message_id" => 0)) }
+    assert_raises(PrismHub::InputError) { @service.call(context: @context, document: @document.merge("edit_message_id" => "701")) }
+    @service.call(context: @context, document: @document)
+    assert_nil @views.last, "a plain delivery still passes no view"
+  end
+
   def artifact(kind, id, schema)
     {"artifact_id" => id, "artifact_kind" => kind, "payload" => {"schema_version" => schema, "observed_at" => @now.iso8601}}
   end
