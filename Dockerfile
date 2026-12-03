@@ -1,1 +1,71 @@
-IyBzeW50YXg9ZG9ja2VyL2RvY2tlcmZpbGU6MQojIMKpIDIwMjYgYWlhaWFpYWkgwrcgYWlhaWFpYWkub3JnCiMgU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKCiMgVGhlIHNpZ25hbCBiaW5hcmllcyB0aGUgaHViIHJ1bnMgYXMgc3VicHJvY2Vzc2VzOiB0aGUgY29sbGVjdG9yIHJlYWRzIGNoYW5uZWxzLCB0aGUgcnVudGltZSByZWFkcwojIGFuZCBmdXNlcy4gUGlubmVkIHRvIGEgY29tbWl0LCBzbyBhIHJlYnVpbGQgb2YgdGhpcyBjb21taXQgcnVucyB0aGUgc2FtZSByZWFkZXIuCkZST00gcnVzdDoxLjk0LXNsaW0tYm9va3dvcm0gQVMgc2lnbmFsCkFSRyBQUklTTV9TSUdOQUxfUkVWPTAxNTAwOGZkNzQxYmExMjA2N2I1MWYzNTRmOTcyODZkMmE4ZGJmZGEKUlVOIGFwdC1nZXQgdXBkYXRlIFwKICAgICYmIGFwdC1nZXQgaW5zdGFsbCAtLXllcyAtLW5vLWluc3RhbGwtcmVjb21tZW5kcyBnaXQgY2EtY2VydGlmaWNhdGVzIFwKICAgICYmIHJtIC1yZiAvdmFyL2xpYi9hcHQvbGlzdHMvKgpSVU4gY2FyZ28gaW5zdGFsbCAtLWxvY2tlZCAtLXJvb3QgL291dCBcCiAgICAtLWdpdCBodHRwczovL2dpdGh1Yi5jb20vYWlhaWFpYWktb3JnL3ByaXNtLXNpZ25hbCAtLXJldiAiJHtQUklTTV9TSUdOQUxfUkVWfSIgXAogICAgcHJpc20tc2lnbmFsLWNvbGxlY3QgcHJpc20tc2lnbmFsLXJ1bnRpbWUKCiMgUG9ydGVyIHJlbmRlcnMgd2hhdCB0aGUgaHViIHF1ZXVlcy4gSXQgaXMgYSBwbGFpbiBSdWJ5IHByb2dyYW0gd2l0aCBubyBnZW1zLgpGUk9NIHJ1Ynk6NC4wLjYtc2xpbSBBUyBwb3J0ZXIKQVJHIFBSSVNNX1BPUlRFUl9SRVY9NzhlNjYyNTM4YWU4YjcwODQ3NjA1MDkyMzVlZDFlY2MxZjRjY2E2NApSVU4gYXB0LWdldCB1cGRhdGUgXAogICAgJiYgYXB0LWdldCBpbnN0YWxsIC0teWVzIC0tbm8taW5zdGFsbC1yZWNvbW1lbmRzIGdpdCBjYS1jZXJ0aWZpY2F0ZXMgXAogICAgJiYgcm0gLXJmIC92YXIvbGliL2FwdC9saXN0cy8qClJVTiBnaXQgaW5pdCAvb3B0L3ByaXNtLXBvcnRlciBcCiAgICAmJiBnaXQgLUMgL29wdC9wcmlzbS1wb3J0ZXIgZmV0Y2ggLS1kZXB0aCAxIGh0dHBzOi8vZ2l0aHViLmNvbS9haWFpYWlhaS1vcmcvcHJpc20tcG9ydGVyICIke1BSSVNNX1BPUlRFUl9SRVZ9IiBcCiAgICAmJiBnaXQgLUMgL29wdC9wcmlzbS1wb3J0ZXIgY2hlY2tvdXQgLS1kZXRhY2ggRkVUQ0hfSEVBRCBcCiAgICAmJiBybSAtcmYgL29wdC9wcmlzbS1wb3J0ZXIvLmdpdAoKIyBUaGUgaHViJ3MgZ2Vtcy4KRlJPTSBydWJ5OjQuMC42LXNsaW0gQVMgZ2VtcwpSVU4gYXB0LWdldCB1cGRhdGUgXAogICAgJiYgYXB0LWdldCBpbnN0YWxsIC0teWVzIC0tbm8taW5zdGFsbC1yZWNvbW1lbmRzIGJ1aWxkLWVzc2VudGlhbCBsaWJwcS1kZXYgXAogICAgJiYgcm0gLXJmIC92YXIvbGliL2FwdC9saXN0cy8qCldPUktESVIgL2FwcApFTlYgQlVORExFX0RFUExPWU1FTlQ9MSBcCiAgICBCVU5ETEVfV0lUSE9VVD0iZGV2ZWxvcG1lbnQ6dGVzdCIgXAogICAgQlVORExFX1BBVEg9L3Vzci9sb2NhbC9idW5kbGUKQ09QWSBHZW1maWxlIEdlbWZpbGUubG9jayAuLwpSVU4gYnVuZGxlIGluc3RhbGwgLS1qb2JzIDQgLS1yZXRyeSAzIFwKICAgICYmIHJtIC1yZiAvdXNyL2xvY2FsL2J1bmRsZS9ydWJ5LyovY2FjaGUKCkZST00gcnVieTo0LjAuNi1zbGltCiMgcG9zdGdyZXNxbC1jbGllbnQgaXMgZm9yIGBkYjpwcmVwYXJlYCBsb2FkaW5nIGRiL3N0cnVjdHVyZS5zcWwgaW50byBhbiBlbXB0eSBkYXRhYmFzZS4KUlVOIGFwdC1nZXQgdXBkYXRlIFwKICAgICYmIGFwdC1nZXQgaW5zdGFsbCAtLXllcyAtLW5vLWluc3RhbGwtcmVjb21tZW5kcyBsaWJwcTUgcG9zdGdyZXNxbC1jbGllbnQgY2EtY2VydGlmaWNhdGVzIFwKICAgICYmIHJtIC1yZiAvdmFyL2xpYi9hcHQvbGlzdHMvKiBcCiAgICAmJiB1c2VyYWRkIC0tc3lzdGVtIC0tY3JlYXRlLWhvbWUgLS11aWQgMTkyNyBodWIKCldPUktESVIgL2FwcApFTlYgUkFJTFNfRU5WPXByb2R1Y3Rpb24gXAogICAgQlVORExFX0RFUExPWU1FTlQ9MSBcCiAgICBCVU5ETEVfV0lUSE9VVD0iZGV2ZWxvcG1lbnQ6dGVzdCIgXAogICAgQlVORExFX1BBVEg9L3Vzci9sb2NhbC9idW5kbGUgXAogICAgUE9SVD0xOTI3IFwKICAgICMgVExTIGVuZHMgYXQgdGhlIGVkZ2UgKENhZGR5KTsgaW5zaWRlIHRoZSBuZXR3b3JrIHRoZSBodWIgc3BlYWtzIHBsYWluIEhUVFAsIGFuZCB0aGUgaGVhbHRoCiAgICAjIGNoZWNrIG11c3Qgbm90IGJlIHJlZGlyZWN0ZWQuCiAgICBSQUlMU19GT1JDRV9TU0w9ZmFsc2UgXAogICAgUkFJTFNfTE9HX0xFVkVMPWluZm8gXAogICAgUFJJU01fUE9SVEVSX0NPTU1BTkRfSlNPTj0nWyJydWJ5IiwiLUkvb3B0L3ByaXNtLXBvcnRlci9saWIiLCIvb3B0L3ByaXNtLXBvcnRlci9iaW4vcHJpc20tcG9ydGVyIl0nIFwKICAgIFBSSVNNX1NJR05BTF9DT0xMRUNUX0NPTU1BTkRfSlNPTj0nWyIvdXNyL2xvY2FsL2Jpbi9wcmlzbS1zaWduYWwtY29sbGVjdCJdJyBcCiAgICBQUklTTV9TSUdOQUxfUlVOVElNRV9DT01NQU5EX0pTT049J1siL3Vzci9sb2NhbC9iaW4vcHJpc20tc2lnbmFsLXJ1bnRpbWUiLCItLWpzb24iXScKCkNPUFkgLS1mcm9tPXNpZ25hbCAvb3V0L2Jpbi9wcmlzbS1zaWduYWwtY29sbGVjdCAvb3V0L2Jpbi9wcmlzbS1zaWduYWwtcnVudGltZSAvdXNyL2xvY2FsL2Jpbi8KQ09QWSAtLWZyb209cG9ydGVyIC9vcHQvcHJpc20tcG9ydGVyIC9vcHQvcHJpc20tcG9ydGVyCkNPUFkgLS1mcm9tPWdlbXMgL3Vzci9sb2NhbC9idW5kbGUgL3Vzci9sb2NhbC9idW5kbGUKQ09QWSAtLWNob3duPWh1YjpodWIgLiAuCgpVU0VSIGh1YgpSVU4gYnVuZGxlIGV4ZWMgcnVieSBzY3JpcHQvY2hlY2tfdHJhZGVyX3dhdGNoX3BvcnRlcgpFWFBPU0UgMTkyNwoKIyBHRVQgL2hlYWx0aHogYW5zd2VycyBvbiAxOTI3IHdpdGhvdXQgYSBjcmVkZW50aWFsLgpFTlRSWVBPSU5UIFsiYmluL3ByaXNtLWh1Yi1jb250YWluZXIiXQo=
+# syntax=docker/dockerfile:1
+# © 2026 aiaiaiai · aiaiaiai.org
+# SPDX-License-Identifier: Apache-2.0
+
+# The signal binaries the hub runs as subprocesses: the collector reads channels, the runtime reads
+# and fuses. Pinned to a commit, so a rebuild of this commit runs the same reader.
+FROM rust:1.94-slim-bookworm AS signal
+ARG PRISM_SIGNAL_REV=015008fd741ba12067b51f354f97286d2a8dbfda
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+RUN cargo install --locked --root /out \
+    --git https://github.com/aiaiaiai-org/prism-signal --rev "${PRISM_SIGNAL_REV}" \
+    prism-signal-collect prism-signal-runtime
+
+# Porter renders what the hub queues. It is a plain Ruby program with no gems.
+FROM ruby:4.0.6-slim AS porter
+ARG PRISM_PORTER_REV=78e662538ae8b7084760509235ed1ecc1f4cca64
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+RUN git init /opt/prism-porter \
+    && git -C /opt/prism-porter fetch --depth 1 https://github.com/aiaiaiai-org/prism-porter "${PRISM_PORTER_REV}" \
+    && git -C /opt/prism-porter checkout --detach FETCH_HEAD \
+    && rm -rf /opt/prism-porter/.git
+
+# The hub's gems.
+FROM ruby:4.0.6-slim AS gems
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends build-essential libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+ENV BUNDLE_DEPLOYMENT=1 \
+    BUNDLE_WITHOUT="development:test" \
+    BUNDLE_PATH=/usr/local/bundle
+COPY Gemfile Gemfile.lock ./
+RUN bundle install --jobs 4 --retry 3 \
+    && rm -rf /usr/local/bundle/ruby/*/cache
+
+FROM ruby:4.0.6-slim
+# postgresql-client is for `db:prepare` loading db/structure.sql into an empty database.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends libpq5 postgresql-client ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --create-home --uid 1927 hub
+
+WORKDIR /app
+ENV RAILS_ENV=production \
+    BUNDLE_DEPLOYMENT=1 \
+    BUNDLE_WITHOUT="development:test" \
+    BUNDLE_PATH=/usr/local/bundle \
+    PORT=1927 \
+    # TLS ends at the edge (Caddy); inside the network the hub speaks plain HTTP, and the health
+    # check must not be redirected.
+    RAILS_FORCE_SSL=false \
+    RAILS_LOG_LEVEL=info \
+    PRISM_PORTER_COMMAND_JSON='["ruby","-I/opt/prism-porter/lib","/opt/prism-porter/bin/prism-porter"]' \
+    PRISM_SIGNAL_COLLECT_COMMAND_JSON='["/usr/local/bin/prism-signal-collect"]' \
+    PRISM_SIGNAL_RUNTIME_COMMAND_JSON='["/usr/local/bin/prism-signal-runtime","--json"]'
+
+COPY --from=signal /out/bin/prism-signal-collect /out/bin/prism-signal-runtime /usr/local/bin/
+COPY --from=porter /opt/prism-porter /opt/prism-porter
+COPY --from=gems /usr/local/bundle /usr/local/bundle
+COPY --chown=hub:hub . .
+
+USER hub
+RUN bundle exec ruby script/check_trader_watch_porter
+EXPOSE 1927
+
+# GET /healthz answers on 1927 without a credential.
+ENTRYPOINT ["bin/prism-hub-container"]
