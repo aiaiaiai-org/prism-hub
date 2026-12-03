@@ -25,7 +25,7 @@ cases = {
   "trading.lead-opening" => [
     ["trading-lab-lead-opening-1", opening, "OKX · BTC-USDT-SWAP · LONG"],
     ["trading-lab-lead-opening-2", opening.merge("schema_version" => "trading-lab.lead-opening.v2", "stake" => stake, "quote" => quote,
-                                                  "trader_record" => record), "Котирування на момент сигналу: 102"]
+                                                  "trader_record" => record), "Вхід 100 → 102 на сигналі · на 2% гірше · за 20 с"]
   ],
   "trading.lead-close" => [[
     "trading-lab-lead-close-3",
@@ -34,7 +34,7 @@ cases = {
      "exchange_closed_at" => "2026-11-28T12:01:25.000Z", "observed_at" => "2026-11-28T12:01:30.000000Z", "held_seconds" => "65",
      "trader_return" => "0.12", "trader_return_levered" => "1.2", "follower_return" => "0.175471", "follower_unmeasured_reason" => nil,
      "trader_record" => record},
-    "Трейдер закрив позицію"
+    "Вхід 100 → вихід 112 · трейдер +12.00% ціни"
   ]],
   "trading.lead-loss-streak" => [[
     "trading-lab-lead-loss-streak-4",
