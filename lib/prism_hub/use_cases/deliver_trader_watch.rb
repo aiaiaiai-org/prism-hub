@@ -12,7 +12,7 @@ module PrismHub
 
       def call(context:, document:)
         authorize!(context)
-        invalid! unless (%w[artifact expires_at workspace_id] - document.keys).empty? && (document.keys - %w[artifact expires_at workspace_id offers]).empty?
+        invalid! unless (%w[artifact expires_at workspace_id] - document.keys).empty? && (document.keys - %w[artifact expires_at workspace_id offers edit_message_id]).empty?
         workspace = document["workspace_id"]
         invalid! unless workspace.is_a?(String) && Domain::Channel::REFERENCE_PATTERN.match?(workspace)
         artifact, expires = fresh_artifact(document)
@@ -22,14 +22,21 @@ module PrismHub
           chunk_max_chars: binding.text_max_chars)
         binding = private_binding(context, workspace)
         fresh!(expires)
-        # A view is passed only when there is something for the bot to draw, so a delivery without
-        # offers reaches the bot exactly as it always did.
-        extra = document.key?("offers") ? {view: Domain::DeliveryView.new(offers: document["offers"])} : {}
-        @bot.deliver(intent: intent, binding: binding, **extra)
+        @bot.deliver(intent: intent, binding: binding, **view(document))
         {"status" => "sent", "artifact_id" => artifact.fetch("artifact_id")}
       end
 
       private
+
+      # A view is passed only when there is something for the bot to do with it, so a plain delivery
+      # reaches the bot exactly as it always did. `offers` are drawn by the bot; `edit_message_id` makes
+      # the delivery change a message the bot sent earlier in the same chat, so one card can follow a
+      # position from opening to close. The hub never learns what the message showed.
+      def view(document)
+        return {} unless document.key?("offers") || document.key?("edit_message_id")
+
+        {view: Domain::DeliveryView.new(offers: document.fetch("offers", []), edit_message_id: document["edit_message_id"])}
+      end
 
       def private_binding(context, workspace)
         binding = @surfaces.find_by_logical_context(workspace_id: workspace, logical_channel: CHANNEL)

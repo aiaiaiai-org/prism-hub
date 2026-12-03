@@ -59,6 +59,10 @@ paths:
               properties:
                 workspace_id: {type: string}
                 expires_at: {type: string, format: date-time}
+                edit_message_id:
+                  type: integer
+                  minimum: 1
+                  description: Change this earlier message of the bot in the same private chat instead of sending a new one, so one card follows a position from opening to close.
                 offers:
                   type: array
                   maxItems: 4
