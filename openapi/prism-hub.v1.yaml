@@ -62,7 +62,7 @@ paths:
                 edit_message_id:
                   type: integer
                   minimum: 1
-                  description: Change this earlier message of the bot in the same private chat instead of sending a new one, so one card follows a position from opening to close.
+                  description: Only with a close (trading.lead-close). Change this earlier message of the bot in the same private chat instead of sending a new one, so one card follows a position from opening to close. The bot refuses an id that is not one of its position cards in that chat.
                 offers:
                   type: array
                   maxItems: 4
