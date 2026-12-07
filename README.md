@@ -136,8 +136,6 @@ No public software license has been selected for this repository yet. The
 source is publicly visible, but `prism`'s Apache-2.0 license must not be inferred
 to apply here.
 
-<!-- © 2026 aiaiaiai · aiaiaiai.org -->
-
 ## Market weekly digest preview
 
 The operator can send one `prism.trading-weekly-digest.v1` JSON artifact on
@@ -146,3 +144,5 @@ standard input to `bin/prism-hub-preview-trading-digest`. Configure
 `trading.weekly-digest`. Hub builds a normal delivery intent using Porter's
 presentation, but uses an isolated preview context and never resolves a
 recipient, enqueues an outbox entry, or contacts Telegram.
+
+<!-- © 2026 aiaiaiai · aiaiaiai.org -->
