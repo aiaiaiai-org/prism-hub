@@ -30,7 +30,7 @@ begin
   raise ArgumentError, "digest input too large" if raw.bytesize > cap
   payload = JSON.parse(raw)
   raise ArgumentError, "expected a Prism weekly digest" unless payload.is_a?(Hash) &&
-    payload["schema_version"] == "prism.trading-weekly-digest.v1"
+    payload["schema_version"].to_s.start_with?("prism.trading-weekly-digest.")
   command = JSON.parse(ENV.fetch("PRISM_PORTER_COMMAND_JSON", '["prism-porter"]'))
   unless command.is_a?(Array) && !command.empty? && command.all? { |part| part.is_a?(String) && !part.empty? }
     raise ArgumentError, "invalid Prism Porter command"

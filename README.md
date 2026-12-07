@@ -138,7 +138,7 @@ to apply here.
 
 ## Weekly digest preview
 
-The operator can send one `prism.trading-weekly-digest.v1` JSON artifact on
+The operator can send one `prism.trading-weekly-digest` JSON artifact (any version the pinned Porter renders) on
 standard input to `bin/prism-hub-preview-trading-digest --workspace NAME
 --channel NAME`. The client names its own logical context; Hub holds no client
 default. Configure `PRISM_PORTER_COMMAND_JSON` to a Porter build that supports
