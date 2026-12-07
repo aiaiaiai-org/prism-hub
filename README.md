@@ -136,13 +136,14 @@ No public software license has been selected for this repository yet. The
 source is publicly visible, but `prism`'s Apache-2.0 license must not be inferred
 to apply here.
 
-## Market weekly digest preview
+## Weekly digest preview
 
 The operator can send one `prism.trading-weekly-digest.v1` JSON artifact on
-standard input to `bin/prism-hub-preview-trading-digest`. Configure
-`PRISM_PORTER_COMMAND_JSON` to a Porter build that supports
+standard input to `bin/prism-hub-preview-trading-digest --workspace NAME
+--channel NAME`. The client names its own logical context; Hub holds no client
+default. Configure `PRISM_PORTER_COMMAND_JSON` to a Porter build that supports
 `trading.weekly-digest`. Hub builds a normal delivery intent using Porter's
-presentation, but uses an isolated preview context and never resolves a
-recipient, enqueues an outbox entry, or contacts Telegram.
+presentation for that context and never resolves a recipient, enqueues an
+outbox entry, or contacts Telegram.
 
 <!-- © 2026 aiaiaiai · aiaiaiai.org -->
