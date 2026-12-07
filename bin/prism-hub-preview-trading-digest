@@ -1,0 +1,49 @@
+#!/usr/bin/env ruby
+# © 2026 aiaiaiai · aiaiaiai.org
+# SPDX-License-Identifier: Apache-2.0
+# frozen_string_literal: true
+
+require "json"
+require "logger"
+require "open3"
+require "optparse"
+require_relative "../lib/prism_hub/error"
+require_relative "../lib/prism_hub/domain/delivery_intent"
+require_relative "../lib/prism_hub/ports/porter_gateway"
+require_relative "../lib/prism_hub/adapters/process_runner"
+require_relative "../lib/prism_hub/adapters/subprocess_porter_gateway"
+require_relative "../lib/prism_hub/use_cases/build_delivery_intent"
+require_relative "../lib/prism_hub/use_cases/preview_delivery_intent"
+
+# Deliberately never boot Rails or resolve a destination. A preview creates no outbox entry.
+# The client names its own logical context; Hub knows no client.
+begin
+  context = {}
+  OptionParser.new do |options|
+    options.banner = "Usage: prism-hub-preview-trading-digest --workspace NAME --channel NAME < digest.json"
+    options.on("--workspace NAME") { |value| context["workspace"] = value }
+    options.on("--channel NAME") { |value| context["channel"] = value }
+  end.parse!(ARGV)
+  raise ArgumentError, "pass --workspace and --channel, and pipe one digest JSON object on stdin" unless ARGV.empty? && context.size == 2
+  cap = 32 * 1024
+  raw = $stdin.read(cap + 1).to_s
+  raise ArgumentError, "digest input too large" if raw.bytesize > cap
+  payload = JSON.parse(raw)
+  raise ArgumentError, "expected a Prism weekly digest" unless payload.is_a?(Hash) &&
+    payload["schema_version"] == "prism.trading-weekly-digest.v1"
+  command = JSON.parse(ENV.fetch("PRISM_PORTER_COMMAND_JSON", '["prism-porter"]'))
+  unless command.is_a?(Array) && !command.empty? && command.all? { |part| part.is_a?(String) && !part.empty? }
+    raise ArgumentError, "invalid Prism Porter command"
+  end
+  gateway = PrismHub::Adapters::SubprocessPorterGateway.new(command: command, logger: Logger.new($stderr))
+  intent = PrismHub::UseCases::PreviewDeliveryIntent.new(porter_gateway: gateway).call(
+    artifact_kind: "trading.weekly-digest", payload: payload, logical_context: context
+  )
+  puts JSON.generate(intent.to_h)
+rescue JSON::ParserError
+  warn JSON.generate(error: "invalid_json")
+  exit 2
+rescue ArgumentError, OptionParser::ParseError, PrismHub::Error => error
+  warn JSON.generate(error: error.message)
+  exit 2
+end

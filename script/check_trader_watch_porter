@@ -34,7 +34,7 @@ cases = {
      "exchange_closed_at" => "2026-11-28T12:01:25.000Z", "observed_at" => "2026-11-28T12:01:30.000000Z", "held_seconds" => "65",
      "trader_return" => "0.12", "trader_return_levered" => "1.2", "follower_return" => "0.175471", "follower_unmeasured_reason" => nil,
      "trader_record" => record},
-    "Вхід 100 → вихід 112 · трейдер +12.00% ціни"
+    "Вхід 100 → вихід 112 · результат без плеча +12.00% (≈ +120.00% на маржу)"
   ]],
   "trading.lead-loss-streak" => [[
     "trading-lab-lead-loss-streak-4",
@@ -55,3 +55,17 @@ cases.each do |kind, examples|
     abort "Trader Watch rendering mismatch for #{id}" unless intent.text.include?(expected)
   end
 end
+
+# Also prove the pinned image supports the weekly artifact through the same Hub gateway.
+digest_kind = "trading.weekly-digest"
+digest = {
+  "schema_version" => "prism.trading-weekly-digest.v1", "source" => "okx_public_closed_swap_positions",
+  "window" => {"from" => "2026-11-23T00:00:00Z", "to" => "2026-11-30T00:00:00Z"},
+  "candidates" => 1, "traders" => [{"unique_code" => trader, "pnl_usdt" => "42.25", "closed_count" => 5}],
+  "omitted_traders" => [], "news" => []
+}
+intent = porter.build_delivery_intent(
+  artifact: {"artifact_kind" => digest_kind, "artifact_id" => "weekly-digest-smoke", "payload" => digest},
+  routes: [{"artifact_kind" => digest_kind, "logical_context" => {"workspace" => "market", "channel" => "weekly-digest-preview"}}]
+)
+abort "Trading weekly digest rendering mismatch" unless intent.chunks.size == 1 && intent.text.include?("+42.25 USDT")
