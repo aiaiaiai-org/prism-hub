@@ -56,16 +56,26 @@ cases.each do |kind, examples|
   end
 end
 
-# Also prove the pinned image supports the weekly artifact through the same Hub gateway.
+# Also prove the pinned image supports both weekly digest versions through the same Hub gateway.
 digest_kind = "trading.weekly-digest"
-digest = {
-  "schema_version" => "prism.trading-weekly-digest.v1", "source" => "okx_public_closed_swap_positions",
-  "window" => {"from" => "2026-11-23T00:00:00Z", "to" => "2026-11-30T00:00:00Z"},
-  "candidates" => 1, "traders" => [{"unique_code" => trader, "pnl_usdt" => "42.25", "closed_count" => 5}],
-  "omitted_traders" => [], "news" => []
+week = {"from" => "2026-11-23T00:00:00Z", "to" => "2026-11-30T00:00:00Z"}
+digests = {
+  "+42.25 USDT" => {
+    "schema_version" => "prism.trading-weekly-digest.v1", "source" => "okx_public_closed_swap_positions", "window" => week,
+    "candidates" => 1, "traders" => [{"unique_code" => trader, "pnl_usdt" => "42.25", "closed_count" => 5}],
+    "omitted_traders" => [], "news" => []
+  },
+  "+21.69% · +42.25 USDT" => {
+    "schema_version" => "prism.trading-weekly-digest.v2", "source" => "okx_public_lead_traders", "window" => week,
+    "cohort" => 1, "unavailable" => 0,
+    "best" => [{"unique_code" => trader, "pnl_ratio" => "0.2169", "pnl_usdt" => "42.25", "as_of" => "2026-11-29T16:00:00.000Z"}],
+    "active" => [{"unique_code" => trader, "closed_count" => 300, "complete" => false}], "news" => []
+  }
 }
-intent = porter.build_delivery_intent(
-  artifact: {"artifact_kind" => digest_kind, "artifact_id" => "weekly-digest-smoke", "payload" => digest},
-  routes: [{"artifact_kind" => digest_kind, "logical_context" => {"workspace" => "market", "channel" => "weekly-digest-preview"}}]
-)
-abort "Trading weekly digest rendering mismatch" unless intent.chunks.size == 1 && intent.text.include?("+42.25 USDT")
+digests.each do |expected, digest|
+  intent = porter.build_delivery_intent(
+    artifact: {"artifact_kind" => digest_kind, "artifact_id" => "weekly-digest-smoke", "payload" => digest},
+    routes: [{"artifact_kind" => digest_kind, "logical_context" => {"workspace" => "preview", "channel" => "weekly-digest"}}]
+  )
+  abort "Trading weekly digest rendering mismatch" unless intent.chunks.size == 1 && intent.text.include?(expected)
+end
