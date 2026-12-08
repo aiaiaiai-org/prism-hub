@@ -80,6 +80,15 @@ class UnixSocketStateGatewayTest < Minitest::Test
     end
   end
 
+  def test_changes_cursor_and_exact_version_are_read_from_state
+    with_service([http(200, {"changes" => [{"seq" => 7}]}), http(200, {"version" => {"number" => 2}})]) do |gateway, service|
+      assert_equal [{"seq" => 7}], gateway.changes(after: 6, limit: 10)
+      assert_equal({"version" => {"number" => 2}}, gateway.read_version(id: 4, number: 2))
+      assert_match(%r{\AGET /v1/changes\?after=6&limit=10 HTTP/1.1}, service.requests.first.first)
+      assert_match(%r{\AGET /v1/records/4/versions/2 HTTP/1.1}, service.requests.last.first)
+    end
+  end
+
   def test_a_refusal_keeps_the_services_name_and_status
     with_service([http(409, {"error" => "stale_version", "message" => "at 2"}), http(422, {"error" => "offer_closed", "message" => "closed"})]) do |gateway,|
       stale = assert_raises(PrismHub::StateRefusal) { gateway.append(id: 4, expected: 1, event: "resolved", by: "client-a") }

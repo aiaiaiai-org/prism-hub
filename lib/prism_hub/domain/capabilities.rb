@@ -16,11 +16,13 @@ module PrismHub
       TRADER_WATCH_DELIVER = "trader_watch:deliver".freeze
       DELIVERY_ENDPOINTS_MANAGE = "delivery_endpoints:manage".freeze
       RECORDS_WRITE = "records:write".freeze
+      POSITION_EVENTS_READ = "position_events:read".freeze
 
       ALL = [
         TRADER_WATCH_DELIVER,
         DELIVERY_ENDPOINTS_MANAGE,
         RECORDS_WRITE,
+        POSITION_EVENTS_READ,
         CHANNELS_READ,
         PUBLICATIONS_VALIDATE,
         PUBLICATIONS_PUBLISH,
