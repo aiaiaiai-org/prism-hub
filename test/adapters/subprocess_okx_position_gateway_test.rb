@@ -31,4 +31,12 @@ class SubprocessOkxPositionGatewayTest < Minitest::Test
       assert_raises(PrismHub::ExecutionUnavailableError) { gateway(result).poll(trader: CODE, kind: "current") }
     end
   end
+
+  def test_the_collectors_exit_names_what_the_scheduler_can_do
+    {65 => "hub.okx.collector.untrusted", 69 => "hub.okx.collector.refused", 75 => "hub.okx.collector.retry_later",
+     1 => "hub.okx.collector.failed"}.each do |status, code|
+      error = assert_raises(PrismHub::ExecutionUnavailableError) { gateway(Result.new(stdout: "", exit_status: status)).poll(trader: CODE, kind: "current") }
+      assert_equal code, error.code
+    end
+  end
 end

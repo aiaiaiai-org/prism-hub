@@ -102,4 +102,11 @@ class ObserveOkxPositionsTest < Minitest::Test
 
     assert_equal %w[issued superseded], @state.events
   end
+
+  def test_an_opening_a_little_after_our_clock_is_skew_not_a_bad_page
+    observed_ms = Time.utc(2026, 12, 8, 12, 1).to_i * 1000
+    apply([row(openTime: (observed_ms + 5_000).to_s)])
+    assert_equal ["issued"], @state.events
+    assert_raises(PrismHub::InputError) { apply([row(subPosId: "13", openTime: (observed_ms + 61_000).to_s)], minute: 1) }
+  end
 end

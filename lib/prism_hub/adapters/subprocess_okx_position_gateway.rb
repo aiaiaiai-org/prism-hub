@@ -6,6 +6,13 @@ module PrismHub
     # The collector is read-only and stateless. Its failures never become empty
     # pages. The use case validates the page and applies it to operational state.
     class SubprocessOkxPositionGateway
+      # What the collector's exit says a scheduler can do (prism-signal-okx): stop reading the
+      # trader, read again later, or distrust this page. Anything else is a plain failure.
+      EXITS = {
+        65 => "hub.okx.collector.untrusted",
+        69 => "hub.okx.collector.refused",
+        75 => "hub.okx.collector.retry_later"
+      }.freeze
       def initialize(command:, runner_factory: ProcessRunner.method(:new))
         @command = command.freeze
         @runner_factory = runner_factory
@@ -24,7 +31,8 @@ module PrismHub
           raise ExecutionUnavailableError.new("hub.okx.collector.incomplete", "OKX collector did not return a bounded page")
         end
         unless result.exit_status == 0
-          raise ExecutionUnavailableError.new("hub.okx.collector.failed", "OKX collector failed", details: {"exit_status" => result.exit_status})
+          code = EXITS.fetch(result.exit_status, "hub.okx.collector.failed")
+          raise ExecutionUnavailableError.new(code, "OKX collector failed", details: {"exit_status" => result.exit_status})
         end
 
         JSON.parse(result.stdout)

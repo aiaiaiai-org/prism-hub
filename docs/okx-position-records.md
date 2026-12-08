@@ -17,6 +17,17 @@ or issue records. Hidden fields do not erase prior known facts. The observed
 time is the source page time, not the state service write time. No prices are
 inferred and no paper or real trades are made by Prism.
 
+`openTime` and `closeTime` come from OKX's clock and `observed_at` from ours, so a
+time up to 60 s after the read is accepted as clock skew. `posSide` `net` names
+no direction. A stale page is judged against the time of the last change, not of
+the last read, which is why the order below matters.
+
+The collector's exit names what to do: `hub.okx.collector.refused` (69, OKX
+refused for good, such as a trader that no longer exists: stop reading it),
+`hub.okx.collector.retry_later` (75) and `hub.okx.collector.untrusted` (65).
+Clients cannot issue or revise `exchange.position` records: the kind is the
+hub's own, so no client can take a position's subject first.
+
 The scheduler must serialize calls per trader, process pages in observation
 order, and retry a failed page before advancing its cursor. Already committed
 versions of a retried page are skipped. A stale version conflict is a failure,

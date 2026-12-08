@@ -18,6 +18,9 @@ module PrismHub
       FIELDS = {"instId" => "instrument", "posSide" => "side", "openTime" => "opened_at_ms",
                 "openAvgPx" => "open_price", "lever" => "leverage", "subPos" => "size", "margin" => "margin"}.freeze
       DECIMALS = %w[openAvgPx lever subPos margin closeAvgPx].freeze
+      # OKX stamps a position with its own clock and the collector stamps the page with ours. A time
+      # a little after the read is clock skew, not a bad page; only one beyond this is refused.
+      CLOCK_SKEW_MS = 60_000
 
       def initialize(state:)
         @state = state
@@ -72,7 +75,7 @@ module PrismHub
           invalid! if %w[openAvgPx closeAvgPx lever].include?(field) && !number.positive?
           number.to_s("F")
         elsif %w[openTime closeTime].include?(field)
-          invalid! unless /\A\d{13}\z/.match?(value) && value.to_i <= (observed_at.to_r * 1000).to_i
+          invalid! unless /\A\d{13}\z/.match?(value) && value.to_i <= (observed_at.to_r * 1000).to_i + CLOCK_SKEW_MS
           value.to_i
         elsif field == "posSide"
           invalid! unless %w[long short net].include?(value)
