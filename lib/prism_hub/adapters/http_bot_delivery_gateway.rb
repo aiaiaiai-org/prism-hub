@@ -53,7 +53,7 @@ module PrismHub
               "message_thread_id" => binding.message_thread_id,
               "text" => chunk.text,
               "idempotency_key" => idempotency_key
-            }.merge(view ? view.to_bot : {})
+            }.merge(chunk.preview_url ? {"preview_url" => chunk.preview_url} : {}).merge(view ? view.to_bot : {})
           )
         )
         response = Response.new(status: Integer(raw.fetch(:status)), body: String(raw.fetch(:body)))
