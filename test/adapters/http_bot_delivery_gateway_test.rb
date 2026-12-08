@@ -38,6 +38,22 @@ class HttpBotDeliveryGatewayTest < Minitest::Test
     refute_equal keys[0], keys[1]
   end
 
+  def test_a_picture_on_a_chunk_is_sent_to_the_bot_and_only_then
+    transport = FakeTransport.new([response_for(1), response_for(2)])
+    gateway = gateway_for(transport)
+    url = "https://static.example.com/cdn/a"
+    chunks = [{"text" => "card", "position" => 1, "total" => 1, "preview_url" => url}]
+    fingerprint = Digest::SHA256.hexdigest(["mail.digest", "artifact-1", "workspace-1", "digest", "plain_text", "card"].join("\0"))
+    with_picture = PrismHub::Domain::DeliveryIntent.new(artifact_id: "artifact-1", artifact_kind: "mail.digest", workspace: "workspace-1", channel: "digest",
+                                                        format: "plain_text", chunks: chunks, idempotency_key: fingerprint)
+
+    gateway.deliver(intent: with_picture, binding: binding_for)
+    gateway.deliver(intent: intent_for(["card"]), binding: binding_for)
+
+    assert_equal url, JSON.parse(transport.requests[0].fetch(:body)).fetch("preview_url")
+    refute JSON.parse(transport.requests[1].fetch(:body)).key?("preview_url")
+  end
+
   def test_a_view_edits_deletes_and_silences_through_the_bot_contract
     transport = FakeTransport.new([response_for(77), response_for(78)])
     gateway = gateway_for(transport)

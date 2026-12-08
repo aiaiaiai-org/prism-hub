@@ -10,9 +10,18 @@ module PrismHub
       ARTIFACT_ID_PATTERN = /\A[^[:cntrl:]\s]{1,200}\z/
       IDEMPOTENCY_KEY_PATTERN = /\A[0-9a-f]{64}\z/
 
-      Chunk = Data.define(:text, :position, :total) do
+      # A chunk may name a picture (`preview_url`) for the channel to show above its text. It is
+      # decoration, not content: the idempotency key still covers the text alone.
+      PREVIEW_URL_PATTERN = %r{\Ahttps://[a-z0-9][a-z0-9.-]{0,120}/[!-~]{0,380}\z}
+
+      Chunk = Data.define(:text, :position, :total, :preview_url) do
+        def initialize(text:, position:, total:, preview_url: nil)
+          super
+        end
+
         def to_h
-          {"text" => text, "position" => position, "total" => total}.freeze
+          base = {"text" => text, "position" => position, "total" => total}
+          (preview_url ? base.merge("preview_url" => preview_url) : base).freeze
         end
       end
 
@@ -126,10 +135,18 @@ module PrismHub
       end
 
       def normalize_chunk(value, position:, total:)
-        unless value.is_a?(Hash) && value.keys.sort == %w[position text total]
+        unless value.is_a?(Hash) && [%w[position text total], %w[position preview_url text total]].include?(value.keys.sort)
           raise InputError.new(
             "hub.porter.delivery_intent.chunk.invalid",
             "delivery intent chunk shape is invalid"
+          )
+        end
+
+        preview = value["preview_url"]
+        if value.key?("preview_url") && !(preview.is_a?(String) && PREVIEW_URL_PATTERN.match?(preview))
+          raise InputError.new(
+            "hub.porter.delivery_intent.chunk.invalid",
+            "delivery intent chunk picture must be a plain https address"
           )
         end
 
@@ -145,7 +162,7 @@ module PrismHub
           )
         end
 
-        Chunk.new(text: text.dup.freeze, position: actual_position, total: actual_total).freeze
+        Chunk.new(text: text.dup.freeze, position: actual_position, total: actual_total, preview_url: preview&.dup&.freeze).freeze
       end
 
       def idempotency_key_value(value)
