@@ -17,6 +17,10 @@ commands=(
   "bin/prism-hub-signal-scheduler"
 )
 
+if [[ -n "${PRISM_MARKET_TARGETS_URL:-}" ]]; then
+  commands+=("bin/prism-hub-position-scheduler")
+fi
+
 # Without a bot to deliver to, the worker has nothing to do and would exit, taking the hub down with
 # it. What the hub queues stays in the outbox and is delivered once a bot is configured.
 if [[ -n "${PRISM_BOT_ORIGIN:-}" ]]; then

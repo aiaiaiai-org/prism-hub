@@ -5,7 +5,7 @@
 # The signal binaries the hub runs as subprocesses: the collector reads channels, the runtime reads
 # and fuses. Pinned to a commit, so a rebuild of this commit runs the same reader.
 FROM rust:1.94-slim-bookworm AS signal
-ARG PRISM_SIGNAL_REV=015008fd741ba12067b51f354f97286d2a8dbfda
+ARG PRISM_SIGNAL_REV=151483311bea9eb78caef868bf871a76203af9e7
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends git ca-certificates \
     && rm -rf /var/lib/apt/lists/*
@@ -58,7 +58,7 @@ ENV RAILS_ENV=production \
     PRISM_SIGNAL_COLLECT_COMMAND_JSON='["/usr/local/bin/prism-signal-collect"]' \
     PRISM_SIGNAL_RUNTIME_COMMAND_JSON='["/usr/local/bin/prism-signal-runtime","--json"]'
 
-COPY --from=signal /out/bin/prism-signal-collect /out/bin/prism-signal-runtime /usr/local/bin/
+COPY --from=signal /out/bin/prism-signal-okx /out/bin/prism-signal-collect /out/bin/prism-signal-runtime /usr/local/bin/
 COPY --from=porter /opt/prism-porter /opt/prism-porter
 COPY --from=gems /usr/local/bundle /usr/local/bundle
 COPY --chown=hub:hub . .

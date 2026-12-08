@@ -1,0 +1,54 @@
+#!/usr/bin/env ruby
+# © 2026 aiaiaiai · aiaiaiai.org
+# SPDX-License-Identifier: Apache-2.0
+
+ENV["RAILS_ENV"] ||= "production"
+require_relative "../config/environment"
+
+endpoint = URI.parse(ENV.fetch("PRISM_MARKET_TARGETS_URL"))
+token = ENV.fetch("PRISM_MARKET_TARGETS_TOKEN")
+abort "invalid Market target configuration" unless endpoint.is_a?(URI::HTTP) && endpoint.host && !endpoint.userinfo && !token.empty?
+gateway = PrismHub::Adapters::SubprocessOkxPositionGateway.new(command: ["/usr/local/bin/prism-signal-okx"])
+observer = PrismHub::UseCases::ObserveOkxPositions.new(state: PrismHub::Adapters::UnixSocketStateGateway.new(socket_path: ENV.fetch("PRISM_STATE_SOCKET")))
+logger = Logger.new($stdout)
+
+def targets(endpoint, token)
+  request = Net::HTTP::Get.new(endpoint)
+  request["Authorization"] = "Bearer #{token}"
+  body = +""
+  Net::HTTP.start(endpoint.host, endpoint.port, use_ssl: endpoint.scheme == "https", open_timeout: 5, read_timeout: 10) do |http|
+    http.request(request) do |response|
+      raise IOError, "target request failed" unless response.is_a?(Net::HTTPSuccess)
+      response.read_body do |chunk|
+        raise IOError, "oversized target list" if body.bytesize + chunk.bytesize > 65_536
+        body << chunk
+      end
+    end
+  end
+  traders = JSON.parse(body).fetch("data").fetch("traders")
+  unless traders.is_a?(Array) && traders.size <= 50 && traders.all? { |code| code.is_a?(String) && PrismHub::UseCases::ObserveOkxPositions::TRADER.match?(code) }
+    raise IOError, "invalid target list"
+  end
+  traders.uniq
+end
+
+loop do
+  begin
+    targets(endpoint, token).each do |trader|
+      %w[current history].each do |kind|
+        begin
+          page = gateway.poll(trader: trader, kind: kind)
+          observer.call(page: page, trader: trader, kind: kind)
+        rescue PrismHub::Error => error
+          logger.warn("position_observation_failed trader=#{trader} kind=#{kind} code=#{error.code}")
+          sleep 30 if error.details&.fetch("exit_status", nil) == 75
+        ensure
+          sleep 1
+        end
+      end
+    end
+  rescue IOError, SystemCallError, Timeout::Error, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
+    logger.warn("position_targets_failed error=#{error.class.name}")
+  end
+  sleep 15
+end
