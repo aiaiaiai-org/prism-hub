@@ -96,4 +96,13 @@ class AdmitRecordTest < Minitest::Test
     assert_equal 404, assert_raises(PrismHub::StateRefusal) { @admit.revise(context: context, document: revise_document) }.status
     refute(@state.calls.any? { |name, _| name == :append })
   end
+
+  def test_the_hubs_own_kinds_are_closed_to_clients
+    issue = {"kind" => "exchange.position", "subject" => "okx/B43249AE7107E26C/12", "body" => {}}
+    revise = {"kind" => "exchange.position", "subject" => "okx/B43249AE7107E26C/12", "expected" => 1, "event" => "retracted"}
+    error = assert_raises(PrismHub::AuthorisationError) { @admit.issue(context: context, document: issue) }
+    assert_equal "hub.records.kind.reserved", error.code
+    assert_raises(PrismHub::AuthorisationError) { @admit.revise(context: context, document: revise) }
+    assert_empty @state.calls
+  end
 end
