@@ -11,13 +11,17 @@ module PrismHub
       CLIENT_VERSION_EVENTS = %w[superseded resolved expired retracted].freeze
       ORIGIN = /\A[a-z0-9][a-z0-9-]{0,56}\z/
 
-      def initialize(state:)
+      # Kinds the hub writes itself are not open to clients: a client that took a subject first
+      # would leave the hub's own writer refused on it for good.
+      def initialize(state:, reserved_kinds: [ObserveOkxPositions::KIND])
         @state = state
+        @reserved_kinds = reserved_kinds.dup.freeze
       end
 
       def issue(context:, document:)
         by = origin!(context)
         require_keys!(document, %w[kind subject body], %w[keys offers])
+        reserved!(document["kind"])
         record = @state.issue(
           kind: document["kind"], subject: document["subject"], by: by, body: document["body"],
           keys: document.fetch("keys", []), offers: document.fetch("offers", [])
@@ -32,6 +36,7 @@ module PrismHub
           raise InputError.new("hub.records.event.invalid", "a client may supersede, resolve, expire or retract a record")
         end
 
+        reserved!(document["kind"])
         found = @state.find(kind: document["kind"], subject: document["subject"])
         # A record that is another client's is not found: nothing says it exists.
         raise StateRefusal.new("not_found", "no such record", status: 404) unless found && issued_by?(found, by)
@@ -57,6 +62,12 @@ module PrismHub
         unless document.is_a?(Hash) && (required - document.keys).empty? && (document.keys - required - optional).empty?
           raise InputError.new("hub.records.request.invalid", "expected #{required.join(", ")} and optionally #{optional.join(", ")}")
         end
+      end
+
+      def reserved!(kind)
+        return unless @reserved_kinds.include?(kind)
+
+        raise AuthorisationError.new("hub.records.kind.reserved", "this kind of record is written by the hub only")
       end
 
       def issued_by?(found, by)
