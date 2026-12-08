@@ -155,7 +155,7 @@ module PrismHub
         state = Adapters::UnixSocketStateGateway.new(socket_path: socket)
         admit = UseCases::AdmitRecord.new(state: state)
         act = UseCases::ActOnRecord.new(state: state)
-        position_events = UseCases::ReadPositionEvents.new(state: state, products: Adapters::ActiveRecordServicePrincipalRepository.new)
+        position_events = UseCases::ReadPositionEvents.new(state: state)
         {
           ["POST", "/api/v1/position-events"] => Interfaces::Http::RecordEndpoint.new(admit_record: position_events, operation: :call, request_body: request_body),
           ["POST", "/api/v1/records"] => Interfaces::Http::RecordEndpoint.new(admit_record: admit, operation: :issue, request_body: request_body),

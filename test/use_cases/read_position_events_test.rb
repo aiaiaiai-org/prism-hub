@@ -28,10 +28,7 @@ class ReadPositionEventsTest < Minitest::Test
 
   def setup
     @state = State.new
-    principal = Struct.new(:principal_id).new("market")
-    products = Object.new
-    products.define_singleton_method(:authorise_product) { |product_id:| principal if product_id == "0xda-market" }
-    @reader = PrismHub::UseCases::ReadPositionEvents.new(state: @state, products: products)
+    @reader = PrismHub::UseCases::ReadPositionEvents.new(state: @state)
   end
 
   def context(id = "market", capabilities = [CAP])
@@ -51,9 +48,9 @@ class ReadPositionEventsTest < Minitest::Test
     @state.entries = [entry(5), entry(6, kind: "private.message"), entry(7, event: "superseded", number: 2)]
     @state.versions = {[4, 1] => version, [4, 2] => version(number: 2, event: "superseded", body: {"venue" => "OKX", "size" => "2"})}
     page = @reader.call(context: context, document: {"after" => 4, "limit" => 3})
-    assert_equal [[4, 3], [4, 1], [4, 2]], @state.reads
+    assert_equal [[4, 100], [4, 1], [4, 2]], @state.reads
     assert_equal 7, page.fetch("next_after")
-    assert page.fetch("more")
+    refute page.fetch("more"), "three changes scanned of up to a hundred: nothing is left"
     assert_equal [5, 7], page.fetch("events").map { |item| item.fetch("seq") }
     assert_equal %w[1 2], page.fetch("events").map { |item| item.dig("body", "size") }
   end
@@ -73,8 +70,23 @@ class ReadPositionEventsTest < Minitest::Test
     assert_raises(PrismHub::StateUnavailableError) { @reader.call(context: context, document: {}) }
   end
 
+  def test_a_full_page_stops_the_cursor_at_its_last_event_and_reads_nothing_beyond
+    @state.entries = [entry(5), entry(6, kind: "private.message"), entry(7, event: "superseded", number: 2), entry(8, number: 3)]
+    @state.versions = {[4, 1] => version, [4, 2] => version(number: 2, event: "superseded")}
+    page = @reader.call(context: context, document: {"after" => 4, "limit" => 2})
+    assert_equal [5, 7], page.fetch("events").map { |item| item.fetch("seq") }
+    assert_equal 7, page.fetch("next_after")
+    assert page.fetch("more")
+    refute_includes @state.reads, [4, 3]
+  end
+
+  def test_the_capability_decides_not_the_clients_name
+    @state.entries = []
+    assert_empty @reader.call(context: context("any-registered-client"), document: {}).fetch("events")
+    @state.reads.clear
+  end
+
   def test_unauthorized_or_invalid_request_never_reads_state
-    assert_raises(PrismHub::AuthorisationError) { @reader.call(context: context("other"), document: {}) }
     assert_raises(PrismHub::AuthorisationError) { @reader.call(context: context("market", []), document: {}) }
     assert_raises(PrismHub::InputError) { @reader.call(context: context, document: {"after" => -1}) }
     assert_raises(PrismHub::InputError) { @reader.call(context: context, document: {"limit" => 11}) }

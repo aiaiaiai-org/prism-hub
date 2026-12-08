@@ -93,11 +93,15 @@ paths:
       operationId: readPositionEvents
       summary: Read public position lifecycle events from Prism
       description: >-
-        Requires the 0xda-market principal and position_events:read. Supply the
+        Requires the position_events:read capability. Supply the
         cursor from the last page durably consumed. Each event is the exact
         immutable version, not a current record snapshot. Advance next_after
         even if events is empty: unrelated records may occupy a scanned page.
-        More indicates another page may be available.
+        More indicates another page may be available. limit bounds the events
+        returned; up to 100 changes are scanned per call. Each body holds the
+        public facts of one position as the source showed them (venue, trader,
+        position id, instrument, side, stake and the times observed), never a
+        private record.
       requestBody:
         required: true
         content:
