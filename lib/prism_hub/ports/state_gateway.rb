@@ -15,6 +15,14 @@ module PrismHub
         raise NotImplementedError
       end
 
+      def changes(after:, limit:)
+        raise NotImplementedError
+      end
+
+      def read_version(id:, number:)
+        raise NotImplementedError
+      end
+
       def append(id:, expected:, event:, by:, change: {})
         raise NotImplementedError
       end

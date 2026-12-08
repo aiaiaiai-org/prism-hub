@@ -10,6 +10,7 @@ module PrismHub
           /api/v1/trader-watch/private-delivery
           /api/v1/delivery-endpoint
           /api/v1/records
+          /api/v1/position-events
           /api/v1/records/revise
           /api/v1/records/act
           /api/v1/actors/onboard

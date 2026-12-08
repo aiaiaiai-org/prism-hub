@@ -31,6 +31,14 @@ module PrismHub
         success!(response)
       end
 
+      def changes(after:, limit:)
+        success!(request("GET", "/v1/changes?#{URI.encode_www_form("after" => after, "limit" => limit)}")).fetch("changes")
+      end
+
+      def read_version(id:, number:)
+        success!(request("GET", "/v1/records/#{Integer(id)}/versions/#{Integer(number)}"))
+      end
+
       def append(id:, expected:, event:, by:, change: {})
         success!(request("POST", "/v1/records/#{Integer(id)}/versions", {"expected" => expected, "event" => event, "by" => by}.merge(change)))
       end
