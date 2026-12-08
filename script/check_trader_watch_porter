@@ -34,7 +34,7 @@ cases = {
      "exchange_closed_at" => "2026-11-28T12:01:25.000Z", "observed_at" => "2026-11-28T12:01:30.000000Z", "held_seconds" => "65",
      "trader_return" => "0.12", "trader_return_levered" => "1.2", "follower_return" => "0.175471", "follower_unmeasured_reason" => nil,
      "trader_record" => record},
-    "Вхід 100 → вихід 112 · результат без плеча +12.00% (≈ +120.00% на маржу)"
+    "Вхід 100 → вихід 112\nЗміна ціни BTC: +12.00%\nРезультат позиції: +12.00% без плеча"
   ]],
   "trading.lead-loss-streak" => [[
     "trading-lab-lead-loss-streak-4",
