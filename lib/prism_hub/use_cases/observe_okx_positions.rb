@@ -28,7 +28,7 @@ module PrismHub
 
       # A caller must serialize observations per trader and keep its cursor until
       # this call succeeds. Already committed rows can safely be replayed.
-      def call(page:, trader:, kind:)
+      def call(page:, trader:, kind:, previous_complete_at: nil)
         invalid! unless trader.is_a?(String) && TRADER.match?(trader) && %w[current history].include?(kind)
         invalid! unless page.is_a?(Hash) && page.values_at("schema", "trader", "kind") == [SCHEMA, trader, kind]
         at = page["observed_at"]
@@ -44,7 +44,7 @@ module PrismHub
         positions = rows.map { |row| position(row, trader, kind, observed_at) }
         invalid! unless positions.map { |row| row.fetch("position_id") }.uniq.size == positions.size
 
-        positions.filter_map { |position| apply(trader, kind, position, observed_at) }
+        positions.filter_map { |position| apply(trader, kind, position, observed_at, previous_complete_at) }
       rescue ArgumentError
         invalid!
       end
@@ -86,13 +86,16 @@ module PrismHub
         end
       end
 
-      def apply(trader, kind, facts, at)
+      def apply(trader, kind, facts, at, previous_complete_at)
         subject = "okx/#{trader}/#{facts.fetch("position_id")}"
         record = @state.find(kind: KIND, subject: subject)
         if record.nil?
           # Old historical closes are not new live positions.
           return if kind == "history"
 
+          if previous_complete_at && previous_complete_at < at
+            facts = facts.merge("previous_complete_at" => previous_complete_at.utc.iso8601(6))
+          end
           return @state.issue(kind: KIND, subject: subject, by: ORIGIN,
             body: facts.merge("first_observed_at" => at.utc.iso8601(6), "observed_at" => at.utc.iso8601(6)),
             keys: ["okx/#{trader}"], offers: [])

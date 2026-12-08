@@ -32,13 +32,17 @@ def targets(endpoint, token)
   traders.uniq
 end
 
+previous = {}
 loop do
   begin
-    targets(endpoint, token).each do |trader|
+    active = targets(endpoint, token)
+    previous.select! { |trader, _| active.include?(trader) }
+    active.each do |trader|
       %w[current history].each do |kind|
         begin
           page = gateway.poll(trader: trader, kind: kind)
-          observer.call(page: page, trader: trader, kind: kind)
+          observer.call(page: page, trader: trader, kind: kind, previous_complete_at: previous[trader])
+          previous[trader] = Time.iso8601(page.fetch("observed_at")) if kind == "current" && page.fetch("complete")
         rescue PrismHub::Error => error
           logger.warn("position_observation_failed trader=#{trader} kind=#{kind} code=#{error.code}")
           sleep 30 if error.details&.fetch("exit_status", nil) == 75
