@@ -109,4 +109,18 @@ class ObserveOkxPositionsTest < Minitest::Test
     assert_equal ["issued"], @state.events
     assert_raises(PrismHub::InputError) { apply([row(subPosId: "13", openTime: (observed_ms + 61_000).to_s)], minute: 1) }
   end
+
+  def test_first_sight_records_the_previous_complete_read_only_when_it_is_earlier
+    previous = Time.utc(2026, 12, 8, 12, 0)
+    page = {"schema" => "prism-signal.okx-position-page.v1", "trader" => CODE, "kind" => "current", "complete" => true,
+            "observed_at" => Time.utc(2026, 12, 8, 12, 1).iso8601, "rows" => [row]}
+    @service.call(page: page, trader: CODE, kind: "current", previous_complete_at: previous)
+    body = @state.records.values.first.dig("current", "body")
+    assert_equal "2026-12-08T12:00:00.000000Z", body.fetch("previous_complete_at")
+
+    other = row(subPosId: "13")
+    later = page.merge("rows" => [other])
+    @service.call(page: later, trader: CODE, kind: "current", previous_complete_at: Time.utc(2026, 12, 8, 12, 1))
+    refute @state.records.values.last.dig("current", "body").key?("previous_complete_at")
+  end
 end
