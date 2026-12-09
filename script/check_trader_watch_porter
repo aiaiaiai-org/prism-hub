@@ -49,6 +49,9 @@ cases = {
     "програв 2 угоди поспіль"
   ]]
 }
+_id, close, = cases.fetch("trading.lead-close").first
+cases.fetch("trading.lead-close") << ["trading-lab-lead-close-6", close.merge("schema_version" => "trading-lab.lead-close.v2",
+  "at_delivery" => {"mark_price" => "104.0", "observed_at" => "2026-11-28T12:00:30.000Z"}), "Вхід 100 → при доставці 104 🔝 → вихід 112 🔝"]
 cases.each do |kind, examples|
   abort "Hub does not know #{kind}" unless PrismHub::UseCases::PreviewTraderWatch::ARTIFACTS.key?(kind)
   examples.each do |id, payload, expected|
