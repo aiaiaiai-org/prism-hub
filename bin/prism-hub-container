@@ -17,7 +17,7 @@ commands=(
   "bin/prism-hub-signal-scheduler"
 )
 
-if [[ -n "${PRISM_MARKET_TARGETS_URL:-}" ]]; then
+if [[ -n "${PRISM_TARGETS_URL:-}" ]]; then
   commands+=("bin/prism-hub-position-scheduler")
 fi
 
