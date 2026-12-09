@@ -26,10 +26,12 @@ cases = {
     ["trading-lab-lead-opening-1", opening, "OKX · BTC-USDT-SWAP · LONG"],
     ["trading-lab-lead-opening-2", opening.merge("schema_version" => "trading-lab.lead-opening.v2", "stake" => stake, "quote" => quote,
                                                   "trader_record" => record), "Вхід 100 → 102 на сигналі · на 2% гірше · за 20 с"],
-    # A named trader with a picture: the name carries the short code, the picture rides on the first chunk.
+    # The trader entity with a name and a picture: the name carries the short code, the picture rides on the first chunk.
     ["trading-lab-lead-opening-5", opening.merge("schema_version" => "trading-lab.lead-opening.v2", "stake" => stake, "quote" => quote,
-                                                  "trader_record" => record, "trader_name" => "Sky",
-                                                  "trader_avatar" => "https://static.okx.com/cdn/okex/users/headimages/1/abc"),
+                                                  "trader_record" => record, "owner_label" => nil,
+                                                  "trader" => {"id" => "7", "name" => "Sky",
+                                                               "avatar" => "https://static.okx.com/cdn/okex/users/headimages/1/abc",
+                                                               "identities" => [{"venue" => "okx", "code" => trader}]}),
      "трейдер Sky (…#{trader[-4..]})"]
   ],
   "trading.lead-close" => [[
@@ -62,7 +64,7 @@ cases.each do |kind, examples|
     )
     abort "Trader Watch rendering mismatch for #{id}" unless intent.text.include?(expected)
     picture = intent.chunks.first.preview_url
-    abort "Trader Watch picture mismatch for #{id}" unless picture == payload["trader_avatar"]
+    abort "Trader Watch picture mismatch for #{id}" unless picture == payload.dig("trader", "avatar")
   end
 end
 
