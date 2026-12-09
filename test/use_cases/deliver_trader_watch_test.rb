@@ -93,6 +93,7 @@ class DeliverTraderWatchTest < Minitest::Test
     [
       ["trading.lead-opening", "trading-lab-lead-opening-2", "trading-lab.lead-opening.v2"],
       ["trading.lead-close", "trading-lab-lead-close-3", "trading-lab.lead-close.v1"],
+      ["trading.lead-close", "trading-lab-lead-close-5", "trading-lab.lead-close.v2"],
       ["trading.lead-loss-streak", "trading-lab-lead-loss-streak-4", "trading-lab.lead-loss-streak.v1"]
     ].each do |kind, id, schema|
       @document["artifact"] = artifact(kind, id, schema)

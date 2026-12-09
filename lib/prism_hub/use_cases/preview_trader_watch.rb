@@ -11,7 +11,8 @@ module PrismHub
       ARTIFACTS = {
         KIND => {id: /\Atrading-lab-lead-opening-[1-9]\d{0,18}\z/,
                  schemas: %w[trading-lab.lead-opening.v1 trading-lab.lead-opening.v2].freeze},
-        "trading.lead-close" => {id: /\Atrading-lab-lead-close-[1-9]\d{0,18}\z/, schemas: %w[trading-lab.lead-close.v1].freeze},
+        "trading.lead-close" => {id: /\Atrading-lab-lead-close-[1-9]\d{0,18}\z/,
+                                 schemas: %w[trading-lab.lead-close.v1 trading-lab.lead-close.v2].freeze},
         "trading.lead-loss-streak" => {id: /\Atrading-lab-lead-loss-streak-[1-9]\d{0,18}\z/,
                                        schemas: %w[trading-lab.lead-loss-streak.v1].freeze}
       }.freeze
