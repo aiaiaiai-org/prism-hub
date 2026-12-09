@@ -6,6 +6,30 @@ module PrismHub
     AIS_AUDIENCE = "prism-hub".freeze
 
     class << self
+      # The position feed alone, for readers on the private network. It shares nothing with the public
+      # listener: its own port, one route, one capability, and no credential to hold or leak.
+      def build_internal_feed(env:, logger: Logger.new($stdout))
+        socket = env["PRISM_STATE_SOCKET"].to_s
+        raise ConfigurationError.new("hub.internal_feed.state", "the internal feed needs PRISM_STATE_SOCKET") if socket.empty?
+
+        request_body = Interfaces::Http::RequestBody.new(
+          max_bytes: integer(env.fetch("PRISM_HUB_MAX_BODY_BYTES", "1048576"), "body limit")
+        )
+        feed = UseCases::ReadPositionEvents.new(state: Adapters::UnixSocketStateGateway.new(socket_path: socket))
+        Interfaces::Http::App.new(
+          authenticator: Interfaces::Http::PrivateNetworkAuthenticator.new(
+            principal_id: "private-network-position-feed", capabilities: [Domain::Capabilities::POSITION_EVENTS_READ]
+          ),
+          health_endpoint: Interfaces::Http::HealthEndpoint.new,
+          routes: {
+            ["POST", "/api/v1/position-events"] =>
+              Interfaces::Http::RecordEndpoint.new(admit_record: feed, operation: :call, request_body: request_body)
+          },
+          logger: logger,
+          request_id_factory: Adapters::SecureRequestIdFactory.new
+        )
+      end
+
       def build(env:, logger: Logger.new($stdout), clock: -> { Time.now.utc })
         channels = Adapters::EnvironmentChannelRepository.new(
           env.fetch("PRISM_HUB_CHANNELS_JSON", "[]")

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# © 2026 aiaiaiai · aiaiaiai.org
+# SPDX-License-Identifier: Apache-2.0
+#
+# Serves only the position feed, on its own port, for readers on the private network. The public
+# edge routes to the hub's main port, never to this one, and the port is not published.
+set -Eeuo pipefail
+
+cd "$(dirname "$0")/.."
+: "${PRISM_INTERNAL_FEED_PORT:?}"
+exec bundle exec puma --config config/internal_feed_puma.rb config/internal_feed.ru
