@@ -5,16 +5,14 @@
 ENV["RAILS_ENV"] ||= "production"
 require_relative "../config/environment"
 
-endpoint = URI.parse(ENV.fetch("PRISM_MARKET_TARGETS_URL"))
-token = ENV.fetch("PRISM_MARKET_TARGETS_TOKEN")
-abort "invalid Market target configuration" unless endpoint.is_a?(URI::HTTP) && endpoint.host && !endpoint.userinfo && !token.empty?
+endpoint = URI.parse(ENV.fetch("PRISM_TARGETS_URL"))
+abort "invalid target configuration" unless endpoint.is_a?(URI::HTTP) && endpoint.host && !endpoint.userinfo
 gateway = PrismHub::Adapters::SubprocessOkxPositionGateway.new(command: ["/usr/local/bin/prism-signal-okx"])
 observer = PrismHub::UseCases::ObserveOkxPositions.new(state: PrismHub::Adapters::UnixSocketStateGateway.new(socket_path: ENV.fetch("PRISM_STATE_SOCKET")))
 logger = Logger.new($stdout)
 
-def targets(endpoint, token)
+def targets(endpoint)
   request = Net::HTTP::Get.new(endpoint)
-  request["Authorization"] = "Bearer #{token}"
   body = +""
   Net::HTTP.start(endpoint.host, endpoint.port, use_ssl: endpoint.scheme == "https", open_timeout: 5, read_timeout: 10) do |http|
     http.request(request) do |response|
@@ -35,7 +33,7 @@ end
 previous = {}
 loop do
   begin
-    active = targets(endpoint, token)
+    active = targets(endpoint)
     previous.select! { |trader, _| active.include?(trader) }
     active.each do |trader|
       %w[current history].each do |kind|
