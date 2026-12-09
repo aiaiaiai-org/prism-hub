@@ -5,7 +5,7 @@
 # The container's one process. It prepares the database, then runs the web server, the delivery
 # worker, and the signal scheduler side by side.
 #
-# If any of the three stops, the others are stopped and the container exits with its status, so the
+# If any of them stops, the others are stopped and the container exits with its status, so the
 # container runtime restarts the whole thing. A hub with a dead scheduler and a live web server
 # would look healthy while telling nobody anything.
 set -Eeuo pipefail
@@ -16,6 +16,10 @@ commands=(
   "bundle exec puma --config config/puma.rb"
   "bin/prism-hub-signal-scheduler"
 )
+
+if [[ -n "${PRISM_INTERNAL_FEED_PORT:-}" ]]; then
+  commands+=("bin/prism-hub-internal-feed")
+fi
 
 if [[ -n "${PRISM_TARGETS_URL:-}" ]]; then
   commands+=("bin/prism-hub-position-scheduler")
