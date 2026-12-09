@@ -24,7 +24,7 @@ def targets(endpoint)
     end
   end
   traders = JSON.parse(body).fetch("data").fetch("traders")
-  unless traders.is_a?(Array) && traders.size <= 50 && traders.all? { |code| code.is_a?(String) && PrismHub::UseCases::ObserveOkxPositions::TRADER.match?(code) }
+  unless traders.is_a?(Array) && traders.size <= 200 && traders.all? { |code| code.is_a?(String) && PrismHub::UseCases::ObserveOkxPositions::TRADER.match?(code) }
     raise IOError, "invalid target list"
   end
   traders.uniq
