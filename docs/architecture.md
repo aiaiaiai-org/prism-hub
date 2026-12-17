@@ -19,6 +19,28 @@ The Rails application is a host and persistence/job framework. The versioned HTT
 surface is a Rack adapter constructed with explicit dependencies; inner objects
 never resolve themselves from Rails configuration or global state.
 
+## Peer clients
+
+The Hub is the shared platform boundary, not the backend of one preferred bot.
+[`prism-hubot`](https://github.com/aiaiaiai-org/prism-hubot) is intended to be
+Prism's most feature-complete reference bot, but stands at the same client
+boundary as [`h-ua-bot`](https://github.com/0x0sky/h-ua-bot) and future clients.
+These names are illustrative; no shared Hub code, schema, default route or
+readiness check may require a particular client identity or runtime.
+
+Each client authenticates as its own principal, receives explicit capability and
+channel grants, and owns its interface and product behavior. Hubot's feature
+breadth is not an authorization bypass. Reusable bot interfaces belong in
+`prism-bot`, while platform capabilities belong behind the versioned Hub API.
+
+Client availability and release lifecycles are independent: losing one client
+must not stop Hub or delivery to other authorized clients. Client-specific
+failures are isolated to the affected route and surfaced through the applicable
+contract; no implicit fallback to Hubot or another client's credentials is
+permitted. This is an architectural requirement, not a claim that every
+existing route already satisfies it. See Prism's canonical
+[ecosystem contract](https://github.com/aiaiaiai-org/prism/blob/master/docs/ecosystem.md#client-boundary).
+
 ## Client identity and authorization
 
 The PostgreSQL identity boundary consists of normalized workspace,
