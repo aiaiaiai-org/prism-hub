@@ -117,6 +117,18 @@ jobs:
       - name: Run tests
         run: bundle exec rails test
 
+      - name: Verify pinned Porter renders Trader Watch and weekly digests
+        run: |
+          set -Eeuo pipefail
+          rev="$(sed -n 's/^ARG PRISM_PORTER_REV=//p' Dockerfile)"
+          [[ "$rev" =~ ^[0-9a-f]{40}$ ]]
+          porter="$RUNNER_TEMP/prism-porter"
+          git init "$porter"
+          git -C "$porter" fetch --depth 1 https://github.com/aiaiaiai-org/prism-porter "$rev"
+          git -C "$porter" checkout --detach FETCH_HEAD
+          export PRISM_PORTER_COMMAND_JSON="$(ruby -rjson -e 'puts JSON.generate(["ruby", "-I#{ARGV[0]}/lib", "#{ARGV[0]}/bin/prism-porter"])' "$porter")"
+          bundle exec ruby script/check_trader_watch_porter
+
       - name: Check Rails autoloading
         run: bundle exec rails zeitwerk:check
 
