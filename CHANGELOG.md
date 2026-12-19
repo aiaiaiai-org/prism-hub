@@ -4,6 +4,14 @@ All notable changes to Prism Hub will be documented here.
 
 ## Unreleased
 
+### Added
+
+- `POST /api/v1/records/read` (records:write): a client reads where one of its own records stands (version, status,
+  open offers, current body and keys); another client's record is not found. It keeps no copy of what it gave Prism.
+- Trader Watch delivery accepts `trading.trader-trades` (`trading-lab.trader-trades.v1`, id
+  `trading-lab-trader-trades-<hex>`), and a page of trades may replace the page before it (`edit_message_id`), as a
+  close replaces its card.
+
 ### Changed
 
 - Trader Watch private delivery (`POST /api/v1/trader-watch/private-delivery`) is no longer paused (owner's decision of

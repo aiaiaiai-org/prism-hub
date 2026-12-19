@@ -184,6 +184,7 @@ module PrismHub
           ["POST", "/api/v1/position-events"] => Interfaces::Http::RecordEndpoint.new(admit_record: position_events, operation: :call, request_body: request_body),
           ["POST", "/api/v1/records"] => Interfaces::Http::RecordEndpoint.new(admit_record: admit, operation: :issue, request_body: request_body),
           ["POST", "/api/v1/records/revise"] => Interfaces::Http::RecordEndpoint.new(admit_record: admit, operation: :revise, request_body: request_body),
+          ["POST", "/api/v1/records/read"] => Interfaces::Http::RecordEndpoint.new(admit_record: admit, operation: :read, request_body: request_body),
           ["POST", "/api/v1/records/act"] => Interfaces::Http::RecordEndpoint.new(admit_record: act, operation: :call, request_body: request_body)
         }
       end

@@ -14,7 +14,9 @@ module PrismHub
         "trading.lead-close" => {id: /\Atrading-lab-lead-close-[1-9]\d{0,18}\z/,
                                  schemas: %w[trading-lab.lead-close.v1 trading-lab.lead-close.v2].freeze},
         "trading.lead-loss-streak" => {id: /\Atrading-lab-lead-loss-streak-[1-9]\d{0,18}\z/,
-                                       schemas: %w[trading-lab.lead-loss-streak.v1].freeze}
+                                       schemas: %w[trading-lab.lead-loss-streak.v1].freeze},
+        "trading.trader-trades" => {id: /\Atrading-lab-trader-trades-[0-9a-f]{16,64}\z/,
+                                    schemas: %w[trading-lab.trader-trades.v1].freeze}
       }.freeze
 
       def initialize(products:, porter:, clock:)
