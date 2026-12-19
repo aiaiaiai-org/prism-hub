@@ -85,6 +85,17 @@ class DeliverTraderWatchTest < Minitest::Test
     assert_nil @views.last, "a plain delivery still passes no view"
   end
 
+  def test_a_page_of_trades_can_replace_the_page_before_it_under_its_own_kind_of_id
+    page = @document.merge("artifact" => artifact("trading.trader-trades", "trading-lab-trader-trades-0f1e2d3c4b5a6978", "trading-lab.trader-trades.v1"),
+                           "offers" => [{"id" => "more", "ref" => "1"}])
+    assert_equal "sent", @service.call(context: @context, document: page.merge("edit_message_id" => 702)).fetch("status")
+    assert_equal({"offers" => [{"id" => "more", "ref" => "1"}], "edit_message_id" => 702}, @views.last.to_bot)
+    ["trading-lab-trader-trades-1", "trading-lab-lead-close-1", "trading-lab-trader-trades-0F1E2D3C4B5A6978"].each do |id|
+      wrong = page.merge("artifact" => page.fetch("artifact").merge("artifact_id" => id))
+      assert_raises(PrismHub::InputError) { @service.call(context: @context, document: wrong) }
+    end
+  end
+
   def artifact(kind, id, schema)
     {"artifact_id" => id, "artifact_kind" => kind, "payload" => {"schema_version" => schema, "observed_at" => @now.iso8601}}
   end
@@ -94,7 +105,8 @@ class DeliverTraderWatchTest < Minitest::Test
       ["trading.lead-opening", "trading-lab-lead-opening-2", "trading-lab.lead-opening.v2"],
       ["trading.lead-close", "trading-lab-lead-close-3", "trading-lab.lead-close.v1"],
       ["trading.lead-close", "trading-lab-lead-close-5", "trading-lab.lead-close.v2"],
-      ["trading.lead-loss-streak", "trading-lab-lead-loss-streak-4", "trading-lab.lead-loss-streak.v1"]
+      ["trading.lead-loss-streak", "trading-lab-lead-loss-streak-4", "trading-lab.lead-loss-streak.v1"],
+      ["trading.trader-trades", "trading-lab-trader-trades-0f1e2d3c4b5a6978", "trading-lab.trader-trades.v1"]
     ].each do |kind, id, schema|
       @document["artifact"] = artifact(kind, id, schema)
       @sent.clear

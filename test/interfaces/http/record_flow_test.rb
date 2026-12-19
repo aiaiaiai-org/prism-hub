@@ -50,7 +50,8 @@ class RecordFlowTest < Minitest::Test
       when %r{\AGET /v1/records\?}
         subject = URI.decode_www_form(line.split(" ")[1].split("?", 2)[1]).to_h["subject"]
         owner = (subject == "mine") ? @owner : "client-somebody-else"
-        [200, {"id" => 7, "record" => {"versions" => [{"by" => owner}]}, "current" => {"version" => 1}}]
+        [200, {"id" => 7, "record" => {"kind" => "example.position", "subject" => subject, "versions" => [{"by" => owner}]},
+               "current" => {"version" => 1, "status" => "open", "body" => {"page" => 1}, "keys" => ["t-1"], "offers" => [{"id" => "more"}]}}]
       when %r{\APOST /v1/records/7/versions HTTP}
         [200, {"id" => 7, "version" => {"number" => body["expected"] + 1}}]
       end
@@ -122,6 +123,18 @@ class RecordFlowTest < Minitest::Test
     theirs = call("POST", "/api/v1/records/act", {"kind" => "example.position", "subject" => "theirs", "offer" => "follow", "actor" => "owner-ref-1"}, @token)
     assert_equal [404, "hub.records.not_found"], [theirs.status, body(theirs).dig("error", "code")]
     assert_equal 400, call("POST", "/api/v1/records/act", {"kind" => "example.position", "subject" => "mine", "offer" => "follow"}, @token).status
+  end
+
+  def test_a_client_reads_back_its_own_record_but_another_clients_is_not_found
+    own = call("POST", "/api/v1/records/read", {"kind" => "example.position", "subject" => "mine"}, @token)
+    assert_equal 200, own.status
+    assert_equal({"kind" => "example.position", "subject" => "mine", "version" => 1, "status" => "open", "offers" => [{"id" => "more"}],
+                  "body" => {"page" => 1}, "keys" => ["t-1"]}, body(own))
+    assert_match %r{\AGET /v1/records\?}, @state.requests.last.first
+
+    theirs = call("POST", "/api/v1/records/read", {"kind" => "example.position", "subject" => "theirs"}, @token)
+    assert_equal [404, "hub.records.not_found"], [theirs.status, body(theirs).dig("error", "code")]
+    assert_equal 400, call("POST", "/api/v1/records/read", {"kind" => "example.position"}, @token).status
   end
 
   def test_without_the_state_socket_the_routes_do_not_exist_and_an_unreachable_state_is_503

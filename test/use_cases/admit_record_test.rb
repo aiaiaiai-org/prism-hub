@@ -105,4 +105,27 @@ class AdmitRecordTest < Minitest::Test
     assert_raises(PrismHub::AuthorisationError) { @admit.revise(context: context, document: revise) }
     assert_empty @state.calls
   end
+
+  def test_a_client_reads_back_where_its_own_record_stands_and_nothing_of_anyone_elses
+    @state.found = {"id" => 9, "record" => {"kind" => "example.list", "subject" => "o-1/t-1/f", "versions" => [{"by" => @by}]},
+                    "current" => {"version" => 3, "status" => "open", "body" => {"page" => 2}, "keys" => ["t-1"], "offers" => [{"id" => "more"}]}}
+    view = @admit.read(context: context, document: {"kind" => "example.list", "subject" => "o-1/t-1/f"})
+    assert_equal({"kind" => "example.list", "subject" => "o-1/t-1/f", "version" => 3, "status" => "open", "offers" => [{"id" => "more"}],
+                  "body" => {"page" => 2}, "keys" => ["t-1"]}, view)
+
+    @state.found = found_by("client-someone-else")
+    refused = assert_raises(PrismHub::StateRefusal) { @admit.read(context: context, document: {"kind" => "example.list", "subject" => "o-1/t-1/f"}) }
+    assert_equal [404, "not_found"], [refused.status, refused.code]
+    @state.found = nil
+    assert_raises(PrismHub::StateRefusal) { @admit.read(context: context, document: {"kind" => "example.list", "subject" => "x"}) }
+  end
+
+  def test_reading_needs_the_capability_and_exactly_a_kind_and_a_subject
+    calls = @state.calls.size
+    other = PrismHub::Domain::Capabilities::ACTORS_RESOLVE
+    assert_raises(PrismHub::AuthorisationError) { @admit.read(context: context("x", [other]), document: {"kind" => "a.b", "subject" => "s"}) }
+    assert_raises(PrismHub::InputError) { @admit.read(context: context, document: {"kind" => "a.b"}) }
+    assert_raises(PrismHub::InputError) { @admit.read(context: context, document: {"kind" => "a.b", "subject" => "s", "body" => {}}) }
+    assert_equal calls, @state.calls.size
+  end
 end

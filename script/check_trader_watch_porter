@@ -54,6 +54,21 @@ cases = {
 _id, close, = cases.fetch("trading.lead-close").first
 cases.fetch("trading.lead-close") << ["trading-lab-lead-close-6", close.merge("schema_version" => "trading-lab.lead-close.v2",
   "at_delivery" => {"mark_price" => "104.0", "observed_at" => "2026-11-28T12:00:30.000Z"}), "Вхід 100 → при доставці 104 🔝 → вихід 112 🔝"]
+cases["trading.trader-trades"] = [[
+  "trading-lab-trader-trades-0f1e2d3c4b5a6978",
+  {"schema_version" => "trading-lab.trader-trades.v1", "venue" => "OKX", "trader_code" => trader,
+   "filter" => {"instrument" => nil, "side" => nil, "since" => nil},
+   "observed_at" => "2026-11-28T12:01:30.000000Z",
+   "summary" => {"trades_closed" => 1, "trades_measured" => 1, "wins" => 1, "losses" => 0,
+                 "hit_rate" => "1.0", "average_return" => "0.1", "total_return" => "0.1", "trader_average_return" => "0.12"},
+   "trades" => [{"sub_position_id" => "3", "instrument" => "BTC-USDT-SWAP", "side" => "long", "stake" => stake,
+                 "close_price" => "112.0", "exchange_opened_at" => "2026-11-28T12:00:20.000Z",
+                 "exchange_closed_at" => "2026-11-28T12:01:25.000Z", "held_seconds" => "65",
+                 "trader_return" => "0.12", "trader_return_levered" => "1.2", "follower_return" => "0.1",
+                 "follower_unmeasured_reason" => nil}], "next_before" => nil},
+  "оцінено 1/1"
+]]
+abort "Trader Watch smoke coverage mismatch" unless cases.keys.sort == PrismHub::UseCases::PreviewTraderWatch::ARTIFACTS.keys.sort
 cases.each do |kind, examples|
   abort "Hub does not know #{kind}" unless PrismHub::UseCases::PreviewTraderWatch::ARTIFACTS.key?(kind)
   examples.each do |id, payload, expected|

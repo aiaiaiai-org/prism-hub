@@ -214,6 +214,32 @@ paths:
         "409": {description: The record has moved on since the version the client saw}
         "422": {description: The change breaks a record rule}
         "503": {description: The state service is unavailable}
+  /api/v1/records/read:
+    post:
+      operationId: readRecord
+      summary: Read where one of the caller's own records stands
+      description: >-
+        Requires records:write: a client reads back only what it issued, so it keeps no copy of what it
+        already gave Prism. The record is named by kind and subject. A record another client issued is
+        reported as not found, like a missing one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind, subject]
+              properties:
+                kind: {type: string}
+                subject: {type: string}
+      responses:
+        "200": {description: "kind, subject, version, status, open offers, the current body and keys"}
+        "400": {description: Unknown or missing field}
+        "401": {description: Invalid credential}
+        "403": {description: The client may not write records}
+        "404": {description: No such record of this client}
+        "503": {description: The state service is unavailable}
   /api/v1/records/act:
     post:
       operationId: actOnRecord

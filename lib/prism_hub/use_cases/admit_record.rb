@@ -6,7 +6,8 @@ module PrismHub
     # A client brings information into Prism, and later moves it on: it issues a record and gives it new
     # versions. The hub is the only way in. It stamps every version with who brought it, so a client
     # can neither claim to be another nor touch a record it did not issue, and it knows nothing about
-    # what a kind means. Taking an offer is not here: that version is the hub's own.
+    # what a kind means. Taking an offer is not here: that version is the hub's own. A client may read
+    # back where one of its own records stands, so it keeps no copy of what it already gave Prism.
     class AdmitRecord
       CLIENT_VERSION_EVENTS = %w[superseded resolved expired retracted].freeze
       ORIGIN = /\A[a-z0-9][a-z0-9-]{0,56}\z/
@@ -44,6 +45,17 @@ module PrismHub
         change = document.slice("body", "keys", "offers")
         appended = @state.append(id: found.fetch("id"), expected: document["expected"], event: document["event"], by: by, change: change)
         {"kind" => document["kind"], "subject" => document["subject"], "version" => appended.dig("version", "number")}
+      end
+
+      # The current standing of one of the caller's own records: version, status, body, keys and open
+      # offers. Another client's record, like a missing one, is not found.
+      def read(context:, document:)
+        by = origin!(context)
+        require_keys!(document, %w[kind subject], [])
+        found = @state.find(kind: document["kind"], subject: document["subject"])
+        raise StateRefusal.new("not_found", "no such record", status: 404) unless found && issued_by?(found, by)
+
+        view(found).merge("body" => found.dig("current", "body"), "keys" => found.dig("current", "keys"))
       end
 
       private
