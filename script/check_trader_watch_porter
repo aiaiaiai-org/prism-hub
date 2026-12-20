@@ -81,6 +81,10 @@ cases.each do |kind, examples|
     if kind == "trading.lead-opening" && payload["schema_version"] == "trading-lab.lead-opening.v2"
       abort "Unexpected static compact-card marker for #{id}" if intent.text.match?(/паперове спостереження|не порада/i)
     end
+    if kind == "trading.lead-close"
+      abort "Trader Watch close outcome mismatch for #{id}" unless intent.text.start_with?("🔀") && intent.text.lines.first.include?("✅")
+      abort "Trader Watch fee disclosure missing for #{id}" unless intent.text.include?("Комісії трейдера: даних немає")
+    end
     picture = intent.chunks.first.preview_url
     abort "Trader Watch picture mismatch for #{id}" unless picture == payload.dig("trader", "avatar")
   end
