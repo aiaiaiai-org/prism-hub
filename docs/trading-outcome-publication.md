@@ -24,7 +24,13 @@ flowchart LR
 - **The product** is the source of signals. It measures results and registers its own rules.
 - **Hub** routes. It knows no product, metric or threshold: all three are data a product registers, so the
   next product needs no code and no deployment.
-- **Porter** owns the words. **Publish** owns the provider.
+- **Porter** owns the words. **Publish** owns the provider. Siblings never call each other: Hub mediates, and
+  never calls a provider's publishing API itself.
+
+Two parts of the target are not what the code does yet
+([ecosystem contract](https://github.com/aiaiaiai-org/prism/blob/master/docs/ecosystem.md)): signals are to enter
+through **Prism Signal**, a typed ingress, where today the product calls Hub directly; and **AIS** is to be the
+vault for publishing credentials.
 
 ## Permission
 
@@ -92,10 +98,12 @@ The answer has one result per enabled rule for that kind:
 
 - [ ] **The last step.** `prism-publish` has a Threads adapter, but `prism-runtime` registers no Threads
   provider and Hub's image ships no `prism-runtime`. Until then a qualifying signal answers `failed`.
-- [ ] **Publishing credentials**: consent for `threads_content_publish`, encrypted storage and renewal in Hub's
-  credential boundary, under the same Threads app id AIS uses.
+- [ ] **Publishing credentials**: consent for `threads_content_publish`, encrypted storage and renewal in AIS,
+  under the same Threads app id. Hub passes Publish alone a bounded, protected credential for one operation; no
+  raw token reaches the product, Signal, Porter, shared state, logs, chat or a public response.
+- [ ] **Prism Signal as the way in**, between the product and Hub.
 - [ ] **Trading Lab's side**: registering the rule and sending closes here.
-- [ ] Porter's `trading.lead-close-post` in Hub's image (`PRISM_PORTER_REV`), once it is merged.
+- [ ] Porter's `trading.lead-close-post` in Hub's image (`PRISM_PORTER_REV`).
 - [ ] Reconciling an unknown outcome with the provider.
 - [ ] A controlled test post, approved by the owner, before any rule is enabled in production.
 
