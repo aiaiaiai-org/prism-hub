@@ -323,6 +323,108 @@ paths:
                 $ref: "#/components/schemas/DeliveryEndpointResponse"
         "401": {description: Invalid credential}
         "403": {description: The client may not manage a delivery endpoint}
+  /api/v1/ais/events:
+    post:
+      operationId: receiveAisEvent
+      summary: Take a profile permission from AIS
+      description: >-
+        For AIS only. The body is a security event AIS signed for this Hub, and its signature takes the
+        place of a bearer credential. AIS drops an event answered 400 and repeats any other failure.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/secevent+jwt:
+            schema: {type: string, maxLength: 8192}
+      responses:
+        "202": {description: Taken, or already known}
+        "400": {description: Not an event AIS signed for this Hub}
+        "413": {description: The event is too large}
+        "415": {description: Unsupported media type}
+        "503": {description: The AIS signing key is not known at the moment}
+  /api/v1/publication-rules:
+    put:
+      operationId: putPublicationRule
+      summary: Register or replace one of this product's publication rules
+      description: >-
+        Requires publications:publish and a client bound to an AIS product. There is one rule per artifact
+        kind and profile. Enabling it needs the person's standing permission for that profile.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicationRule"
+      responses:
+        "200":
+          description: The registered rule
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [rule]
+                properties:
+                  rule:
+                    $ref: "#/components/schemas/PublicationRule"
+        "401": {description: Invalid credential}
+        "403": {description: The client may not publish, or the person has not permitted this profile}
+        "422": {description: Invalid rule}
+    get:
+      operationId: listPublicationRules
+      summary: Read this product's rules and the profiles people permitted
+      description: Requires publications:publish and a client bound to an AIS product.
+      responses:
+        "200":
+          description: The rules and the permitted profiles
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [rules, profiles]
+                properties:
+                  rules:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PublicationRule"
+                  profiles:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [provider, app_id, account_id, username]
+                      properties:
+                        provider: {type: string}
+                        app_id: {type: string}
+                        account_id: {type: string}
+                        username: {type: string}
+        "401": {description: Invalid credential}
+        "403": {description: The client may not publish}
+  /api/v1/publication-signals:
+    post:
+      operationId: publishSignal
+      summary: Post a signal to the profiles whose rules it meets
+      description: >-
+        Requires publications:publish and a client bound to an AIS product. An artifact is posted at most
+        once per rule. Only a failed post is tried again on repeat; an unknown outcome never is.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicationSignal"
+      responses:
+        "200":
+          description: One result per enabled rule for this artifact kind
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicationSignalResult"
+        "401": {description: Invalid credential}
+        "403": {description: The client may not publish}
+        "422": {description: Invalid or expired signal, or a text that does not fit one post}
+        "503": {description: Porter is unavailable; nothing was posted for the rule at hand}
   /healthz:
     get:
       operationId: getHealth
@@ -1206,6 +1308,64 @@ components:
           oneOf:
             - $ref: "#/components/schemas/AlertSubscriptionState"
             - type: "null"
+    PublicationProfile:
+      type: object
+      additionalProperties: false
+      required: [provider, app_id, account_id]
+      properties:
+        provider: {type: string, enum: [threads]}
+        app_id: {type: string, pattern: "^[0-9]{1,32}$"}
+        account_id: {type: string, pattern: "^[0-9]{1,32}$", description: The account's id within that provider app.}
+    PublicationRule:
+      type: object
+      additionalProperties: false
+      required: [artifact_kind, presentation_kind, metric, above, locale, daily_limit, enabled, profile]
+      properties:
+        artifact_kind: {type: string, description: The kind of signal the rule applies to.}
+        presentation_kind: {type: string, description: The Porter kind that renders it for the public.}
+        metric: {type: string, pattern: "^[a-z][a-z0-9_]{0,63}$", description: A top-level payload field holding a decimal string.}
+        above: {type: string, pattern: "^-?[0-9]{1,12}(\\.[0-9]{1,12})?$", description: The metric must be strictly greater.}
+        locale: {type: string, description: The language of the text.}
+        daily_limit: {type: integer, minimum: 1, maximum: 50}
+        enabled: {type: boolean}
+        profile:
+          $ref: "#/components/schemas/PublicationProfile"
+    PublicationSignal:
+      type: object
+      additionalProperties: false
+      required: [artifact, observed_at, expires_at]
+      properties:
+        artifact:
+          type: object
+          additionalProperties: false
+          required: [artifact_kind, artifact_id, payload]
+          properties:
+            artifact_kind: {type: string}
+            artifact_id: {type: string, maxLength: 200}
+            payload: {type: object}
+        observed_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time, description: At most 24 hours after observed_at.}
+    PublicationSignalResult:
+      type: object
+      additionalProperties: false
+      required: [artifact_id, results]
+      properties:
+        artifact_id: {type: string}
+        results:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [profile, status]
+            properties:
+              profile:
+                $ref: "#/components/schemas/PublicationProfile"
+              status: {type: string, enum: [published, publishing, failed, outcome_unknown, ineligible]}
+              reason:
+                type: string
+                enum: [not_above_threshold, not_measured, before_rule, not_permitted, rule_disabled, daily_limit]
+              url: {type: string}
+              error_code: {type: string}
     DeliveryEndpointRequest:
       type: object
       additionalProperties: false

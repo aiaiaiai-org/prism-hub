@@ -30,7 +30,9 @@ module PrismHub
         )
       end
 
-      def build(env:, logger: Logger.new($stdout), clock: -> { Time.now.utc })
+      def build(env:, logger: Logger.new($stdout), clock: -> { Time.now.utc }, ais_key_source: nil)
+        ais_key_source ||= Adapters::HttpAisKeySource.new(issuer: AIS_ISSUER, logger: logger)
+        publications = Adapters::ActiveRecordPublicationRepository.new
         channels = Adapters::EnvironmentChannelRepository.new(
           env.fetch("PRISM_HUB_CHANNELS_JSON", "[]")
         )
@@ -82,7 +84,7 @@ module PrismHub
           credential_repository: credential_repository,
           clock: clock,
           **legacy_authentication(env, channels),
-          **product_authentication(logger)
+          **product_authentication(ais_key_source)
         )
 
         Interfaces::Http::App.new(
@@ -94,6 +96,7 @@ module PrismHub
             ["POST", "/api/v1/trader-watch/preview"] => trader_watch_preview_endpoint(env, logger, clock, request_body),
             ["PUT", "/api/v1/delivery-endpoint"] => delivery_endpoint,
             **record_routes(env, request_body),
+            **publication_routes(env, logger, clock, publications, gateway, request_body),
             ["GET", "/api/v1/delivery-endpoint"] => delivery_endpoint,
             ["DELETE", "/api/v1/delivery-endpoint"] => delivery_endpoint,
             ["POST", "/api/v1/actors/personal/resolve"] =>
@@ -136,6 +139,14 @@ module PrismHub
               request_body: request_body
             )
           },
+          signed_routes: {
+            ["POST", "/api/v1/ais/events"] => Interfaces::Http::AisEventEndpoint.new(
+              verifier: Adapters::AisPermissionEventVerifier.new(
+                issuer: AIS_ISSUER, audience: AIS_AUDIENCE, key_source: ais_key_source
+              ),
+              repository: publications, clock: clock
+            )
+          },
           logger: logger,
           request_id_factory: request_ids
         )
@@ -168,6 +179,30 @@ module PrismHub
         lambda do |request, authorisation_context:|
           Interfaces::Http::JsonResponse.call(200, delivery.call(context: authorisation_context, document: body.parse(request)))
         end
+      end
+
+      def publication_routes(env, logger, clock, publications, gateway, body)
+        rules = Interfaces::Http::PublicationRulesEndpoint.new(
+          manage_publication_rules: UseCases::ManagePublicationRules.new(repository: publications, clock: clock),
+          request_body: body
+        )
+        publish = UseCases::PublishSignal.new(
+          repository: publications, execution_gateway: gateway, clock: clock,
+          porter: Adapters::SubprocessPorterGateway.new(
+            command: command(env.fetch("PRISM_PORTER_COMMAND_JSON", '["prism-porter"]')), logger: logger
+          )
+        )
+        signal = lambda do |request, authorisation_context:|
+          Interfaces::Http::JsonResponse.call(200, publish.call(
+            context: authorisation_context, document: body.parse(request),
+            request_id: request.env.fetch(Interfaces::Http::App::REQUEST_ID_KEY)
+          ))
+        end
+        {
+          ["PUT", "/api/v1/publication-rules"] => rules,
+          ["GET", "/api/v1/publication-rules"] => rules,
+          ["POST", "/api/v1/publication-signals"] => signal
+        }
       end
 
       # Records need the state service. Without PRISM_STATE_SOCKET the routes do not exist, so a hub
@@ -216,12 +251,12 @@ module PrismHub
       # hub.v1: family products authenticate with AIS product tokens. The address of AIS is a fact
       # of the family, not a deployment setting. It is consulted only for a bearer that looks like
       # a JWT, and it can authenticate only a principal bound to a product (`ais_client_id`).
-      def product_authentication(logger)
+      def product_authentication(key_source)
         {
           product_token_verifier: Adapters::AisProductTokenVerifier.new(
             issuer: AIS_ISSUER,
             audience: AIS_AUDIENCE,
-            key_source: Adapters::HttpAisKeySource.new(issuer: AIS_ISSUER, logger: logger)
+            key_source: key_source
           ),
           principal_repository: Adapters::ActiveRecordServicePrincipalRepository.new
         }

@@ -262,6 +262,25 @@ CREATE TABLE public.mail_provider_credentials (
 
 
 --
+-- Name: profile_permissions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.profile_permissions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    product character varying(64) NOT NULL,
+    provider character varying(32) NOT NULL,
+    app_id character varying(32) NOT NULL,
+    account_id character varying(32) NOT NULL,
+    subject character varying(128) NOT NULL,
+    username character varying(64) NOT NULL,
+    allowed boolean NOT NULL,
+    revision bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
 -- Name: provider_identity_bindings; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -280,6 +299,31 @@ CREATE TABLE public.provider_identity_bindings (
     CONSTRAINT provider_identity_bindings_state_check CHECK (((((status)::text = 'active'::text) AND (revoked_at IS NULL)) OR (((status)::text = 'revoked'::text) AND (revoked_at IS NOT NULL)))),
     CONSTRAINT provider_identity_bindings_status_check CHECK (((status)::text = ANY (ARRAY[('active'::character varying)::text, ('revoked'::character varying)::text]))),
     CONSTRAINT provider_identity_bindings_subject_check CHECK ((char_length((subject_id)::text) > 0))
+);
+
+
+--
+-- Name: publication_rules; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.publication_rules (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    service_principal_id uuid NOT NULL,
+    artifact_kind character varying(128) NOT NULL,
+    presentation_kind character varying(128) NOT NULL,
+    metric character varying(64) NOT NULL,
+    above character varying(32) NOT NULL,
+    locale character varying(32) NOT NULL,
+    daily_limit integer NOT NULL,
+    provider character varying(32) NOT NULL,
+    app_id character varying(32) NOT NULL,
+    account_id character varying(32) NOT NULL,
+    permission_subject character varying(128),
+    enabled_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT publication_rules_daily_limit_check CHECK (((daily_limit >= 1) AND (daily_limit <= 50))),
+    CONSTRAINT publication_rules_enabled_check CHECK (((enabled_at IS NULL) = (permission_subject IS NULL)))
 );
 
 
@@ -367,6 +411,25 @@ CREATE TABLE public.signal_evidence (
     payload jsonb NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: signal_publications; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.signal_publications (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    publication_rule_id uuid NOT NULL,
+    artifact_id character varying(200) NOT NULL,
+    status character varying(32) NOT NULL,
+    claimed_at timestamp(6) without time zone NOT NULL,
+    external_id text,
+    external_url text,
+    error_code text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT signal_publications_status_check CHECK (((status)::text = ANY ((ARRAY['publishing'::character varying, 'published'::character varying, 'failed'::character varying, 'outcome_unknown'::character varying])::text[])))
 );
 
 
@@ -610,11 +673,27 @@ ALTER TABLE ONLY public.mail_provider_credentials
 
 
 --
+-- Name: profile_permissions profile_permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profile_permissions
+    ADD CONSTRAINT profile_permissions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: provider_identity_bindings provider_identity_bindings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.provider_identity_bindings
     ADD CONSTRAINT provider_identity_bindings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: publication_rules publication_rules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.publication_rules
+    ADD CONSTRAINT publication_rules_pkey PRIMARY KEY (id);
 
 
 --
@@ -655,6 +734,14 @@ ALTER TABLE ONLY public.signal_boards
 
 ALTER TABLE ONLY public.signal_evidence
     ADD CONSTRAINT signal_evidence_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: signal_publications signal_publications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.signal_publications
+    ADD CONSTRAINT signal_publications_pkey PRIMARY KEY (id);
 
 
 --
@@ -768,6 +855,13 @@ CREATE UNIQUE INDEX idx_delivery_outbox_lock_token ON public.delivery_outbox_ent
 --
 
 CREATE UNIQUE INDEX idx_mail_provider_credentials_identity ON public.mail_provider_credentials USING btree (provider, origin, resource);
+
+
+--
+-- Name: idx_on_publication_rule_id_artifact_id_6e6c57d465; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_on_publication_rule_id_artifact_id_6e6c57d465 ON public.signal_publications USING btree (publication_rule_id, artifact_id);
 
 
 --
@@ -967,10 +1061,24 @@ CREATE UNIQUE INDEX index_delivery_outbox_entries_on_idempotency_key ON public.d
 
 
 --
+-- Name: index_profile_permissions_on_product_and_profile; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_profile_permissions_on_product_and_profile ON public.profile_permissions USING btree (product, provider, app_id, account_id);
+
+
+--
 -- Name: index_provider_identity_bindings_on_user_identity_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_provider_identity_bindings_on_user_identity_id ON public.provider_identity_bindings USING btree (user_identity_id);
+
+
+--
+-- Name: index_publication_rules_on_client_kind_and_profile; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_publication_rules_on_client_kind_and_profile ON public.publication_rules USING btree (service_principal_id, artifact_kind, provider, app_id, account_id);
 
 
 --
@@ -1079,6 +1187,14 @@ CREATE TRIGGER social_accounts_protect_key BEFORE UPDATE ON public.social_accoun
 
 
 --
+-- Name: publication_rules fk_rails_0d445ff2d1; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.publication_rules
+    ADD CONSTRAINT fk_rails_0d445ff2d1 FOREIGN KEY (service_principal_id) REFERENCES public.service_principals(id) ON DELETE CASCADE;
+
+
+--
 -- Name: telegram_surface_bindings fk_rails_0e5d8d6780; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1092,6 +1208,14 @@ ALTER TABLE ONLY public.telegram_surface_bindings
 
 ALTER TABLE ONLY public.workspace_memberships
     ADD CONSTRAINT fk_rails_26c4c0bd41 FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: signal_publications fk_rails_3b5c1a6393; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.signal_publications
+    ADD CONSTRAINT fk_rails_3b5c1a6393 FOREIGN KEY (publication_rule_id) REFERENCES public.publication_rules(id) ON DELETE RESTRICT;
 
 
 --
@@ -1253,6 +1377,7 @@ ALTER TABLE ONLY public.social_account_accesses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261222200000'),
 ('20261129090000'),
 ('20261126000000'),
 ('20261112070000'),

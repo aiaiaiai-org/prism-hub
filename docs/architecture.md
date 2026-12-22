@@ -109,6 +109,10 @@ is; Hub decides what it may do. The binding in the database is the switch: a
 principal without an `ais_client_id` is never reached this way, and one product
 binds at most one principal.
 
+One route takes no bearer: `POST /api/v1/ais/events`. AIS signs each event for this Hub, and
+`AisPermissionEventVerifier` checks it against the same published keys
+([publishing signals](trading-outcome-publication.md)).
+
 ## Publication flow
 
 ```mermaid

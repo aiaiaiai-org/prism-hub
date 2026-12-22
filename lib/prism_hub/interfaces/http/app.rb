@@ -9,6 +9,9 @@ module PrismHub
           /api/v1/trader-watch/preview
           /api/v1/trader-watch/private-delivery
           /api/v1/delivery-endpoint
+          /api/v1/ais/events
+          /api/v1/publication-rules
+          /api/v1/publication-signals
           /api/v1/records
           /api/v1/position-events
           /api/v1/records/revise
@@ -28,10 +31,11 @@ module PrismHub
           /api/v1/telegram/surfaces/bind
         ].freeze
 
-        def initialize(authenticator:, health_endpoint:, routes:, logger:, request_id_factory:)
+        def initialize(authenticator:, health_endpoint:, routes:, logger:, request_id_factory:, signed_routes: {})
           @authenticator = authenticator
           @health_endpoint = health_endpoint
           @routes = routes.freeze
+          @signed_routes = signed_routes.freeze
           @logger = logger
           @request_id_factory = request_id_factory
         end
@@ -47,6 +51,10 @@ module PrismHub
 
         def dispatch(request, request_id)
           return @health_endpoint.call(request) if health_request?(request)
+
+          # The sender's own signature, checked by the endpoint, stands in for a bearer credential.
+          signed = @signed_routes[[request.request_method, request.path_info]]
+          return signed.call(request) if signed
 
           authorisation_context = @authenticator.authenticate(request)
           return unauthorized(request_id) unless authorisation_context
@@ -75,7 +83,7 @@ module PrismHub
 
         # A path whose routes are not wired (records without a state service) does not exist.
         def routed_path?(path)
-          @routes.keys.any? { |(_method, routed)| routed == path }
+          (@routes.keys + @signed_routes.keys).any? { |(_method, routed)| routed == path }
         end
 
         def health_request?(request)
@@ -109,7 +117,7 @@ module PrismHub
             "hub.actor_onboarding.request.invalid", "hub.personal_actor.request.invalid",
             "hub.bot_instance.request.invalid", "hub.alert_subscription.request.invalid",
             "hub.telegram_surface_binding.request.invalid", "hub.delivery_endpoint.request.invalid",
-            "hub.records.request.invalid"
+            "hub.records.request.invalid", "hub.ais_event.invalid"
             400
           when /^hub\.provider_subject\./
             400
