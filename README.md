@@ -26,7 +26,36 @@ activation is available through an explicit manual workflow; the configured
 `prism-runtime` and `prism-mail` executables remain independent runtime
 dependencies of the Hub process.
 
-## Dependency boundary
+## Target role: sole orchestrator, not publication transport
+
+The family direction is documented in the
+[Prism ecosystem contract](https://github.com/aiaiaiai-org/prism/blob/master/docs/ecosystem.md).
+This is a migration target, not the current API's implemented status.
+
+- Operational inputs (external observations and explicit authenticated client
+  requests) enter through Signal and reach Hub. Hub is the only mediator
+  between Prism runtime components; no sibling-to-sibling service calls.
+- Hub resolves a registered route, requests human/managed-profile permission
+  and operation-specific protected credentials from 4x-ais, calls the state,
+  product and processing components as needed, and requests Porter
+  presentation. Each component returns to Hub.
+- Hub checks the permission again at dispatch and passes the selected
+  variant and bounded encrypted/opaque execution capability only to Publish.
+  Publish alone calls the third-party publication provider and returns its
+  typed receipt (or unknown outcome) to Hub. Hub owns orchestration and
+  delivery control, not product calculations or provider secret storage.
+- AIS owns the target personal identity, managed account grants and credential
+  vault. Existing Hub local human/social account projections, encrypted
+  credentials and configured channel binding are transitional boundaries,
+  not a new identity authority. Raw tokens do not reach clients, Signal,
+  Porter, shared state or logs.
+- New Threads publishing follows this path. Existing direct client-to-Hub
+  calls and Telegram delivery through bot adapters stay working until
+  migration to Signal ingress and Publish egress is tested; no direct
+  provider publication by Hub in the target. General read-only results are
+  returned to the client without external publication.
+
+## Current dependency boundary
 
 ```mermaid
 flowchart TD
