@@ -91,6 +91,9 @@ The canonical contract is [`openapi/prism-hub.v1.yaml`](openapi/prism-hub.v1.yam
 | `GET /api/v1/channels` | Paginated public channels and publishing capabilities |
 | `POST /api/v1/publications/validate` | Complete Prism preflight, no publish action |
 | `POST /api/v1/publications` | Explicit multi-target publish request |
+| `PUT`, `GET /api/v1/publication-rules` | A product's rules for posting its signals to permitted profiles |
+| `POST /api/v1/publication-signals` | Post a signal to the profiles whose rules it meets, at most once |
+| `POST /api/v1/ais/events` | Permissions from AIS, proved by its signature instead of a bearer |
 
 API calls require `Authorization: Bearer …`; publication calls also require an
 `Idempotency-Key` header. Validation never crosses the provider publish

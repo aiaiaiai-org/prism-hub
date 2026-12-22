@@ -1,145 +1,116 @@
-# Selected trading outcomes → social publication (TODO)
+# Publishing product signals to connected profiles
 
-Status: proposed first product integration; not a live publication route.
-No exchange order, provider authorization, or automatic publish is enabled by
-this document.
+Status: the route is built and tested in Hub, and off: nothing is posted until a person permits a profile
+and a product enables a rule. **It cannot post yet**: no build of `prism-runtime` with a Threads credential
+is part of Hub's image (see [Not built](#not-built)).
 
-## Intent
+## Who does what
 
-Publish selected successful, closed trades belonging to an explicitly
-authorized owner on that owner's selected Threads profile. This is a
-marketing channel for the Market product; it is not an all-trades feed.
-The initial pilot uses one managed channel connected under a personal AIS
-identity. Connecting another social profile must not enable cross-posting.
-
-## Ownership and event flow
+Owner decision, 2026-12-22:
 
 ```mermaid
 flowchart LR
-    Market["0xda-market / Trading Lab: verified owner outcome"] --> Signal["Prism Signal: typed ingress"]
-    Signal --> Hub["Prism Hub: policy, queue, channel, receipt"]
-    Hub <--> AIS["4x-ais: account grant + credential authority"]
-    Hub --> Porter["Prism Porter: Threads presentation"]
-    Porter --> Hub
-    Hub --> Publish["Prism Publish: provider-neutral execution"]
-    Publish --> Threads["Threads: selected profile"]
+    Person -->|connects and permits| AIS["4xAI Identity Service"]
+    AIS -->|signed permission event| Hub["Prism Hub: rules and routing"]
+    Lab["Product, such as Trading Lab: signals"] -->|artifact| Hub
+    Hub <-->|artifact, text| Porter["Prism Porter: presentation"]
+    Hub -->|one post| Publish["Prism Publish"]
+    Publish --> Profile["The permitted profile"]
 ```
 
-- Market is the authority for a real trade only when it has verified
-  execution, fees, funding where applicable, and final closing evidence.
-  Trading Lab owns explicitly labeled paper trades and simulated outcomes.
-  A followed trader's position is not the owner's trade. A signal, an
-  agreement to observe, or a profitable historical replay is not a fill.
-- The producer supplies immutable owner, trade/close identity, timestamps,
-  source environment and final financial fields via Signal. It supplies no social
-  provider credentials or concrete account IDs.
-- Hub resolves the verified owner, queries AIS for the active social-account
-  grant and operation-specific protected credentials, and checks the explicit
-  channel and enabled rule; enqueues, validates, deduplicates,
-  schedules and persists receipt/reconciliation state. One human may have
-  many connected profiles; only the selected granted channel is eligible.
-- Porter creates a deterministic, channel-specific presentation. Formatting,
-  language, brevity, tone and CTA can vary; the instrument, side, return,
-  source, evidence and realized/paper status cannot be invented or changed.
-- Publish uses the existing provider adapter. It does not own user identity,
-  trade-selection rules or market calculations.
-- AIS owns human sign-in identity, managed profile ownership/grants and the
-  target encrypted provider credential vault. Trading-specific configuration,
-  marketing rules and publication state belong outside AIS. No direct Prism
-  sibling calls; Hub mediates the route and never calls provider publish APIs.
+- **AIS** ties a person to their profiles and gives the permission
+  ([design](https://github.com/aiaiaiai-org/4x-ais/blob/master/docs/meta-connected-profiles.md)). For these
+  profiles AIS, not Hub's `SocialAccountAccess`, is the authority.
+- **The product** is the source of signals. It measures results and registers its own rules.
+- **Hub** routes. It knows no product, metric or threshold: all three are data a product registers, so the
+  next product needs no code and no deployment.
+- **Porter** owns the words. **Publish** owns the provider. Siblings never call each other: Hub mediates, and
+  never calls a provider's publishing API itself.
 
-## Eligibility (first rule, opt-in)
+Two parts of the target are not what the code does yet
+([ecosystem contract](https://github.com/aiaiaiai-org/prism/blob/master/docs/ecosystem.md)): signals are to enter
+through **Prism Signal**, a typed ingress, where today the product calls Hub directly; and **AIS** is to be the
+vault for publishing credentials.
 
-1. The owner explicitly accepted/entered the trade and the final close is
-   recorded for that same owner. Do not substitute leader performance.
-2. The outcome is final and the clean realized return (or the separately
-   labeled simulated net return) is strictly greater than 5%. For a margined
-   position, document the denominator as net PnL / committed margin; never
-   interchange price movement, gross return on exposure, and return on margin.
-   Where an instrument uses another denominator, the producer must declare
-   it and the rule must explicitly accept it before publication.
-3. Deduct verified applicable fees and funding; paper outcomes use the
-   simulation's documented costs and assumptions. Missing, inconsistent or
-   provisional cost/close/ownership evidence is ineligible, not zero. No
-   synthetic, test, or replay event publishes by default.
-4. The selected profile is connected with a current provider publishing
-   permission and the owner has enabled this exact rule and channel.
-   Losing trades and results at or below the threshold remain internal;
-   retain all results for honest measurement. Present posted successes as
-   individual cases, not a representative track record, guaranteed return,
-   or evidence of overall profitability. No compulsory all-trades link or
-   report in each post.
+## Permission
 
-## Event and presentation contract (proposed, version before implementation)
+AIS posts a security event to `POST /api/v1/ais/events`. There is no shared secret: the event is checked
+against AIS's published key, and must name this Hub. Hub keeps the highest `revision` per product and
+profile, so a late or repeated event changes nothing. Only an event that can never be valid is answered 400,
+because AIS drops those; anything else it repeats.
 
-| Field | Purpose |
-| --- | --- |
-| outcome_id, close_revision | Stable deduplication identity |
-| owner_ref | Trusted owner reference, never rendered |
-| result_kind | realized or paper, never inferred |
-| instrument, direction | Verified instrument and LONG/SHORT |
-| opened_at, closed_at | Source event times |
-| gross_pnl, fees, funding, net_pnl | Decimal amounts and currency, with coverage status |
-| net_return_pct, return_basis | Producer-computed decimal plus explicit denominator |
-| source, final, evidence_ref | Provenance and finality; private evidence stays private |
+## Rules
 
-The initial Threads adapter supports text posts up to 500 characters. Example
-fixture (illustrative only, not a real result):
+A client with `publications:publish`, bound to its AIS product, registers one rule per artifact kind and
+profile. `GET /api/v1/publication-rules` shows its rules and the profiles people permitted it.
 
-> BTC · SHORT ✅  
-> +6.24% net return on margin · paper simulation  
-> 0xda-market / Trading Lab
+```
+PUT /api/v1/publication-rules
+{
+  "artifact_kind": "trading.lead-close",
+  "presentation_kind": "trading.lead-close-post",
+  "metric": "follower_return",
+  "above": "0.05",
+  "locale": "uk-UA",
+  "daily_limit": 3,
+  "enabled": true,
+  "profile": {"provider": "threads", "app_id": "<app>", "account_id": "<account>"}
+}
+```
 
-A real outcome instead uses the verified realized label. Output may use
-approved product CTA text, but not new financial claims or personal balances.
-Generate a preview exactly as it would be published, with no provider call.
+- `metric` names a top-level payload field holding a decimal string. It must be **strictly** above `above`:
+  `0.05` itself does not qualify. A null or missing metric is unknown, not zero, and never qualifies.
+- Enabling needs a standing permission, and holds for the person who gave it: if the profile later belongs to
+  somebody else, the rule stops until it is enabled again.
+- `daily_limit` (1 to 50) bounds posts in any 24 hours. `enabled: false` is the pause.
 
-## Delivery and safety
+This example is Trading Lab's: `follower_return` is the simulated net return of a follower, without leverage,
+after fees, as a fraction. Above 5% is therefore `"0.05"`. It is not the lead trader's return, and not a real
+trade of the owner. The public text says so, and says it is one chosen case.
 
-- Persistent deduplication key based on owner, stable outcome ID and
-  destination; presentation versions and correction handling must not
-  accidentally republish the same close. New version requires a separate
-  explicit correction policy.
-- Check current account grant, channel and toggle again at dispatch, not
-  only at enqueue; failure never falls back to another social profile.
-- If creation failed before a publish call, bounded retry may be safe. If
-  the final provider outcome is unknown, reconcile the container/post before
-  retrying. Store redacted receipt and public post ID/URL, not access tokens.
-- Keep queue pending, paused, failed, published and outcome-unknown distinct.
-  Provide per-channel pause and disable, a bounded cadence, no historic
-  backfill by default, and audit outcome/source/permission changes.
-- The target credential authority is AIS. Hub brokers a bounded protected
-  execution envelope/capability to Publish alone; no raw token in the
-  producer, Signal, shared state, Hub logs, chat, Porter or public responses.
+## Signals
 
-## Implementation order and acceptance
+```
+POST /api/v1/publication-signals
+{"artifact": {"artifact_kind": "…", "artifact_id": "…", "payload": {…}},
+ "observed_at": "2026-12-22T12:00:00Z", "expires_at": "2026-12-22T12:15:00Z"}
+```
 
-- [ ] Establish the owner/connected-profile authorization and credential
-  lifecycle in AIS, typed Signal ingress, and explicit Hub channel binding. Validate the selected Threads credential via
-  no-publish preflight.
-- [ ] Define producer schema and fixtures for accepted owner trades versus
-  copied leader events, exact 5% boundary, below threshold, negative,
-  missing fee/funding data, duplicate close, wrong owner, stale/provisional
-  outcome, paper versus realized label and unsupported return denominator.
-- [ ] Add deterministic Porter Threads presentation; validate length and
-  compare numeric text to event fields. No generative model rewrites facts.
-- [ ] Implement durable Hub event inbox/queue, exact channel authorization,
-  policy toggle off by default, dedupe, pause, rate limit and receipt.
-- [ ] Run end-to-end test provider fixtures, including timeout after publish,
-  revoke before dispatch, duplicate delivery, channel mismatch and retry.
-  No live post during ordinary CI.
-- [ ] User selects one verified profile, reviews a preview and approves a
-  controlled test post. Verify provider post URL and Hub receipt separately.
-  Enable automatic selected successes only after explicit owner activation.
+The answer has one result per enabled rule for that kind:
+
+| `status` | Meaning | Repeat? |
+| --- | --- | --- |
+| `published` | Posted, with `url` when the provider gave one | Answers the same post |
+| `ineligible` | `not_above_threshold`, `not_measured`, `before_rule`, `not_permitted`, `rule_disabled`, `daily_limit` | Judged again |
+| `failed` | Definitely not posted; `error_code` says why | Tries again |
+| `outcome_unknown` | May be public | Never tried again |
+| `publishing` | Another request holds it, or Hub stopped midway | Never tried again |
+
+- One artifact is posted at most once per rule. A changed text or threshold does not repeat it.
+- The rule and the permission are checked again in the transaction that takes the right to post. A revocation
+  Hub received before that stops the post. There is no fallback to another profile.
+- Nothing observed before the rule was enabled is posted, so enabling publishes no history.
+- `outcome_unknown` and a `publishing` that stays need a person to look at the profile.
+- Hub stores the artifact's id, the outcome and the post's id and URL. It never stores the payload. A signal
+  that got `failed` or no answer is the product's to repeat.
+
+## Not built
+
+- [ ] **The last step.** `prism-publish` has a Threads adapter, but `prism-runtime` registers no Threads
+  provider and Hub's image ships no `prism-runtime`. Until then a qualifying signal answers `failed`.
+- [ ] **Publishing credentials**: consent for `threads_content_publish`, encrypted storage and renewal in AIS,
+  under the same Threads app id. Hub passes Publish alone a bounded, protected credential for one operation; no
+  raw token reaches the product, Signal, Porter, shared state, logs, chat or a public response.
+- [ ] **Prism Signal as the way in**, between the product and Hub.
+- [ ] **Trading Lab's side**: registering the rule and sending closes here.
+- [ ] Porter's `trading.lead-close-post` in Hub's image (`PRISM_PORTER_REV`).
+- [ ] Reconciling an unknown outcome with the provider.
+- [ ] A controlled test post, approved by the owner, before any rule is enabled in production.
 
 ## References
 
-- [Trading Lab research and paper-only boundary](https://github.com/0xda-market/trading-lab/blob/master/README.md)
-- [Market product documentation](https://github.com/0xda-market/docs)
-- [Target Prism ecosystem contract](https://github.com/aiaiaiai-org/prism/blob/master/docs/ecosystem.md)
-- [Hub identity/social-account model (current persistence)](identity.md)
-- [Hub architecture](architecture.md)
+- [Hub identity model](identity.md) and [architecture](architecture.md)
 - [Prism Porter](https://github.com/aiaiaiai-org/prism-porter)
-- [Prism Publish Threads adapter](https://github.com/aiaiaiai-org/prism-publish/blob/master/docs/providers/threads.md)
+- [Prism Publish: Threads](https://github.com/aiaiaiai-org/prism-publish/blob/master/docs/providers/threads.md)
 
 <!-- © 2026 aiaiaiai · aiaiaiai.org -->

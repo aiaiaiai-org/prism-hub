@@ -58,6 +58,21 @@ module PrismHub
           inverse_of: :delivery_endpoint
       end
 
+      class ProfilePermission < ::ActiveRecord::Base
+        self.table_name = "profile_permissions"
+      end
+
+      class PublicationRule < ::ActiveRecord::Base
+        self.table_name = "publication_rules"
+
+        belongs_to :service_principal,
+          class_name: "PrismHub::Adapters::ActiveRecordRecords::ServicePrincipal"
+      end
+
+      class SignalPublication < ::ActiveRecord::Base
+        self.table_name = "signal_publications"
+      end
+
       class ClientCredential < ::ActiveRecord::Base
         self.table_name = "client_credentials"
 

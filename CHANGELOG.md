@@ -6,6 +6,11 @@ All notable changes to Prism Hub will be documented here.
 
 ### Added
 
+- Product signals can be routed to a person's connected profile (`docs/trading-outcome-publication.md`):
+  `POST /api/v1/ais/events` takes AIS's signed profile permissions, `PUT`/`GET /api/v1/publication-rules` registers and
+  reads a product's own rules, and `POST /api/v1/publication-signals` posts what qualifies, at most once
+  (`publications:publish`, for clients bound to an AIS product). Off until a person permits a profile and a rule is
+  enabled. A migration adds `profile_permissions`, `publication_rules` and `signal_publications`.
 - `POST /api/v1/records/read` (records:write): a client reads where one of its own records stands (version, status,
   open offers, current body and keys); another client's record is not found. It keeps no copy of what it gave Prism.
 - Trader Watch delivery accepts `trading.trader-trades` (`trading-lab.trader-trades.v1`, id

@@ -62,6 +62,9 @@ conflict detection. Provider subject IDs are redacted from default domain
 
 ## Social accounts and access
 
+Profiles a person connects in AIS for publishing are not stored here: AIS owns that binding and its
+permission, and Hub keeps only the permission it was told ([publishing](trading-outcome-publication.md)).
+
 A social provider account is not a human identity. `SocialAccount` stores
 the provider namespace plus the provider-native stable account identifier. The
 tuple `(provider, provider_account_id)` is globally unique in Hub. Mutable

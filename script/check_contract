@@ -18,6 +18,10 @@ expected_operations = {
   ["/api/v1/delivery-endpoint", "put"] => "putDeliveryEndpoint",
   ["/api/v1/delivery-endpoint", "get"] => "getDeliveryEndpoint",
   ["/api/v1/delivery-endpoint", "delete"] => "deleteDeliveryEndpoint",
+  ["/api/v1/ais/events", "post"] => "receiveAisEvent",
+  ["/api/v1/publication-rules", "put"] => "putPublicationRule",
+  ["/api/v1/publication-rules", "get"] => "listPublicationRules",
+  ["/api/v1/publication-signals", "post"] => "publishSignal",
   ["/healthz", "get"] => "getHealth",
   ["/api/v1/actors/resolve", "post"] => "resolveActor",
   ["/api/v1/actors/onboard", "post"] => "onboardActor",
@@ -33,7 +37,7 @@ expected_operations = {
   ["/api/v1/publications/validate", "post"] => "validatePublication",
   ["/api/v1/publications", "post"] => "publishPublication"
 }
-protected_operations = expected_operations.keys.reject { |route, _method| route == "/healthz" }.freeze
+protected_operations = expected_operations.keys.reject { |route, _method| %w[/healthz /api/v1/ais/events].include?(route) }.freeze
 lifecycle_routes = %w[
   /api/v1/bot-instances/personal/status
   /api/v1/bot-instances/personal/pause
@@ -65,6 +69,16 @@ lifecycle_routes.each do |route|
   unless request_ref == "#/components/schemas/BotLifecycleRequest"
     raise "POST #{route} must use the provider-evidence lifecycle request"
   end
+end
+
+unless contract.dig("paths", "/api/v1/ais/events", "post", "security") == []
+  raise "AIS events are proved by their signature, not by a bearer credential"
+end
+
+rule = contract.dig("components", "schemas", "PublicationRule")
+unless rule.fetch("additionalProperties") == false && rule.fetch("required").sort == PrismHub::Domain::PublicationRule::KEYS &&
+    rule.fetch("properties").keys.sort == PrismHub::Domain::PublicationRule::KEYS
+  raise "a publication rule must match the domain's fields"
 end
 
 endpoint_request = contract.dig("components", "schemas", "DeliveryEndpointRequest")
