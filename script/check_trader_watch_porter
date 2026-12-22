@@ -90,6 +90,18 @@ cases.each do |kind, examples|
   end
 end
 
+# A public post is one chunk within the profile's limit, labelled as a simulation of one chosen case.
+profile = PrismHub::Domain::PublicationProfile.new(provider: "threads", app_id: "1", account_id: "2")
+post_kind = "trading.lead-close-post"
+post = porter.build_delivery_intent(
+  artifact: {"artifact_kind" => post_kind, "artifact_id" => "trading-lab-lead-close-3", "payload" => close},
+  routes: [{"artifact_kind" => post_kind, "logical_context" => {"workspace" => "publication", "channel" => profile.channel.id}}],
+  chunk_max_chars: profile.text_max_chars
+)
+abort "Public close post does not fit one post" unless post.chunks.size == 1 && post.text.length <= profile.text_max_chars
+abort "Public close post rendering mismatch" unless ["+17.55%", "симуляція", "Один вибраний кейс"].all? { |part| post.text.include?(part) }
+abort "Public close post names the trader" if post.text.include?(trader[-4..])
+
 # Also prove the pinned image supports both weekly digest versions through the same Hub gateway.
 digest_kind = "trading.weekly-digest"
 week = {"from" => "2026-11-23T00:00:00Z", "to" => "2026-11-30T00:00:00Z"}

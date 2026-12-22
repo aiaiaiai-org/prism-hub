@@ -11,6 +11,7 @@ All notable changes to Prism Hub will be documented here.
   reads a product's own rules, and `POST /api/v1/publication-signals` posts what qualifies, at most once
   (`publications:publish`, for clients bound to an AIS product). Off until a person permits a profile and a rule is
   enabled. A migration adds `profile_permissions`, `publication_rules` and `signal_publications`.
+  The image ships the Porter that renders `trading.lead-close-post`.
 - `POST /api/v1/records/read` (records:write): a client reads where one of its own records stands (version, status,
   open offers, current body and keys); another client's record is not found. It keeps no copy of what it gave Prism.
 - Trader Watch delivery accepts `trading.trader-trades` (`trading-lab.trader-trades.v1`, id
