@@ -16,7 +16,9 @@ identity. Connecting another social profile must not enable cross-posting.
 
 ```mermaid
 flowchart LR
-    Market["0xda-market / Trading Lab: verified owner outcome"] --> Hub["Prism Hub: policy, queue, channel, receipt"]
+    Market["0xda-market / Trading Lab: verified owner outcome"] --> Signal["Prism Signal: typed ingress"]
+    Signal --> Hub["Prism Hub: policy, queue, channel, receipt"]
+    Hub <--> AIS["4x-ais: account grant + credential authority"]
     Hub --> Porter["Prism Porter: Threads presentation"]
     Porter --> Hub
     Hub --> Publish["Prism Publish: provider-neutral execution"]
@@ -29,10 +31,11 @@ flowchart LR
   A followed trader's position is not the owner's trade. A signal, an
   agreement to observe, or a profitable historical replay is not a fill.
 - The producer supplies immutable owner, trade/close identity, timestamps,
-  source environment and final financial fields. It supplies no social
+  source environment and final financial fields via Signal. It supplies no social
   provider credentials or concrete account IDs.
-- Hub resolves the verified owner, active social-account grant, explicit
-  channel and enabled rule; authorizes, enqueues, validates, deduplicates,
+- Hub resolves the verified owner, queries AIS for the active social-account
+  grant and operation-specific protected credentials, and checks the explicit
+  channel and enabled rule; enqueues, validates, deduplicates,
   schedules and persists receipt/reconciliation state. One human may have
   many connected profiles; only the selected granted channel is eligible.
 - Porter creates a deterministic, channel-specific presentation. Formatting,
@@ -40,8 +43,10 @@ flowchart LR
   source, evidence and realized/paper status cannot be invented or changed.
 - Publish uses the existing provider adapter. It does not own user identity,
   trade-selection rules or market calculations.
-- AIS owns the human sign-in identity only. Trading-specific configuration,
-  marketing rules and publication state belong outside AIS.
+- AIS owns human sign-in identity, managed profile ownership/grants and the
+  target encrypted provider credential vault. Trading-specific configuration,
+  marketing rules and publication state belong outside AIS. No direct Prism
+  sibling calls; Hub mediates the route and never calls provider publish APIs.
 
 ## Eligibility (first rule, opt-in)
 
@@ -103,13 +108,14 @@ Generate a preview exactly as it would be published, with no provider call.
 - Keep queue pending, paused, failed, published and outcome-unknown distinct.
   Provide per-channel pause and disable, a bounded cadence, no historic
   backfill by default, and audit outcome/source/permission changes.
-- Credentials reside in Hub's encrypted credential boundary, not in
-  producer events, AIS, logs, chat, Porter or public API responses.
+- The target credential authority is AIS. Hub brokers a bounded protected
+  execution envelope/capability to Publish alone; no raw token in the
+  producer, Signal, shared state, Hub logs, chat, Porter or public responses.
 
 ## Implementation order and acceptance
 
-- [ ] Establish the owner/connected-profile contract from AIS and explicit
-  Hub account/channel binding. Validate the selected Threads credential via
+- [ ] Establish the owner/connected-profile authorization and credential
+  lifecycle in AIS, typed Signal ingress, and explicit Hub channel binding. Validate the selected Threads credential via
   no-publish preflight.
 - [ ] Define producer schema and fixtures for accepted owner trades versus
   copied leader events, exact 5% boundary, below threshold, negative,
@@ -130,7 +136,8 @@ Generate a preview exactly as it would be published, with no provider call.
 
 - [Trading Lab research and paper-only boundary](https://github.com/0xda-market/trading-lab/blob/master/README.md)
 - [Market product documentation](https://github.com/0xda-market/docs)
-- [Hub identity/social-account model](identity.md)
+- [Target Prism ecosystem contract](https://github.com/aiaiaiai-org/prism/blob/master/docs/ecosystem.md)
+- [Hub identity/social-account model (current persistence)](identity.md)
 - [Hub architecture](architecture.md)
 - [Prism Porter](https://github.com/aiaiaiai-org/prism-porter)
 - [Prism Publish Threads adapter](https://github.com/aiaiaiai-org/prism-publish/blob/master/docs/providers/threads.md)
