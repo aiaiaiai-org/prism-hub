@@ -39,8 +39,11 @@ This is a migration target, not the current API's implemented status.
   and operation-specific protected credentials from 4x-ais, calls the state,
   product and processing components as needed, and requests Porter
   presentation. Each component returns to Hub.
-- Hub checks the permission again at dispatch and passes the selected
-  variant and bounded encrypted/opaque execution capability only to Publish.
+- Hub checks the permission again at dispatch (today against its own copy of
+  the signed events AIS pushes to `POST /api/v1/ais/events`; whether the target
+  also asks AIS at dispatch is not decided yet) and passes the selected
+  variant and bounded execution material only to Publish (the form of that handover is not
+  decided yet).
   Publish alone calls the third-party publication provider and returns its
   typed receipt (or unknown outcome) to Hub. Hub owns orchestration and
   delivery control, not product calculations or provider secret storage.
