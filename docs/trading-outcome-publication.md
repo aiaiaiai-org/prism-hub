@@ -103,7 +103,6 @@ The answer has one result per enabled rule for that kind:
   raw token reaches the product, Signal, Porter, shared state, logs, chat or a public response.
 - [ ] **Prism Signal as the way in**, between the product and Hub.
 - [ ] **Trading Lab's side**: registering the rule and sending closes here.
-- [ ] Porter's `trading.lead-close-post` in Hub's image (`PRISM_PORTER_REV`).
 - [ ] Reconciling an unknown outcome with the provider.
 - [ ] A controlled test post, approved by the owner, before any rule is enabled in production.
 
