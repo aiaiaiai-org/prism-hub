@@ -74,6 +74,11 @@ to every pair of services, including AIS-originated calls.
   purchase state, wallets, identities or other product facts. The owner of
   each domain fact persists and commits it.
 
+- **Open against the family target:** the
+  [canonical ecosystem contract](https://github.com/aiaiaiai-org/prism/blob/master/docs/ecosystem.md)
+  has Porter return its result to Hub and Publish execute outbound publication.
+  Whether `hub.v1` notifications below are an exception, and whether `hub.v1`
+  calls must enter through Prism Signal, is not decided yet.
 - **Porter:** telling a person is part of the same relay. Porter works on
   the payload in flight and hands the message to the channel at once, as soon
   as it has rendered it; the sender gets its acknowledgement only after the
