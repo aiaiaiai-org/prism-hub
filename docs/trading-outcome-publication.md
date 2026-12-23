@@ -29,7 +29,8 @@ flowchart LR
 
 Two parts of the target are not what the code does yet
 ([ecosystem contract](https://github.com/aiaiaiai-org/prism/blob/master/docs/ecosystem.md)): signals are to enter
-through **Prism Signal**, a typed ingress, where today the product calls Hub directly; and **AIS** is to be the
+through **Prism Signal** normalization invoked by Hub after authentication, where today
+products submit directly without normalization; and **AIS** is to be the
 vault for publishing credentials.
 
 ## Permission
@@ -99,9 +100,12 @@ The answer has one result per enabled rule for that kind:
 - [ ] **The last step.** `prism-publish` has a Threads adapter, but `prism-runtime` registers no Threads
   provider and Hub's image ships no `prism-runtime`. Until then a qualifying signal answers `failed`.
 - [ ] **Publishing credentials**: consent for `threads_content_publish`, encrypted storage and renewal in AIS,
-  under the same Threads app id. Hub passes Publish alone a bounded, protected credential for one operation; no
-  raw token reaches the product, Signal, Porter, shared state, logs, chat or a public response.
-- [ ] **Prism Signal as the way in**, between the product and Hub.
+  under the same Threads app id. AIS checks the authoritative current grant and issues the access token over authenticated TLS to Hub;
+  Hub passes it privately to Publish (co-located stdin pipe). Both may handle it only in transient
+  trusted memory, never persist or log it; Publish never calls AIS. Hub rechecks the local grant
+  immediately before dispatch; provider scopes and expiry remain provider-defined. No raw token
+  reaches the product, Signal, Porter, state, chat or a public response.
+- [ ] **Signal normalization** at the authenticated Hub ingress for input artifacts; ordinary hub.v1 relays and signed AIS events stay direct.
 - [ ] **Trading Lab's side**: registering the rule and sending closes here.
 - [ ] Reconciling an unknown outcome with the provider.
 - [ ] A controlled test post, approved by the owner, before any rule is enabled in production.

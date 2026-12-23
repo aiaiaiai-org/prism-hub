@@ -74,20 +74,19 @@ to every pair of services, including AIS-originated calls.
   purchase state, wallets, identities or other product facts. The owner of
   each domain fact persists and commits it.
 
-- **Open against the family target:** the
-  [canonical ecosystem contract](https://github.com/aiaiaiai-org/prism/blob/master/docs/ecosystem.md)
-  has Porter return its result to Hub and Publish execute outbound publication.
-  Whether `hub.v1` notifications below are an exception, and whether `hub.v1`
-  calls must enter through Prism Signal, is not decided yet.
-- **Porter:** telling a person is part of the same relay. Porter works on
-  the payload in flight and hands the message to the channel at once, as soon
-  as it has rendered it; the sender gets its acknowledgement only after the
-  channel accepted the message. Nothing of a `hub.v1` payload is written down
-  to wait. If the channel is unavailable, the sender gets a retryable failure
-  and its own outbox repeats the event; the event `id` is the idempotency key,
-  so a repeat never becomes a second message. Hub's existing
-  `delivery_outbox_entries` stores an `intent_payload`; `hub.v1` traffic does
-  not use it.
+- **Ingress:** the [canonical ecosystem contract](https://github.com/aiaiaiai-org/prism/blob/master/docs/ecosystem.md)
+  keeps authenticated `hub.v1` relay and AIS events directly in Hub. Hub
+  authenticates and invokes Signal only for observations and client actions
+  admitted to Prism processing, not for ordinary family service relay.
+- **Porter and Publish:** Porter renders the payload in flight and returns
+  presentation to Hub. Hub dispatches to Publish, which owns channel API
+  execution, including interaction replies. Existing direct channel delivery
+  is transitional. The sender receives its acknowledgement only after the
+  channel accepts. Hub holds no durable payload; the source-owned outbox
+  repeats definite failures with the same event id. Unknown outcomes require
+  reconciliation before retry; the event id remains the idempotency key.
+  Hub's existing `delivery_outbox_entries` stores an `intent_payload`;
+  `hub.v1` traffic does not use it.
 
 The sections below follow this decision: no part of this document gives Hub
 an order store, a queue or a payload outbox.
@@ -119,7 +118,7 @@ subject translation, identity events) goes through Hub like any other call.
 | Who          | Owns                                                                                       | Never owns                  |
 | ------------ | ------------------------------------------------------------------------------------------ | --------------------------- |
 | AIS          | people, `pub_dress`, password, sessions, provider bindings (Telegram, …), pairwise `sub`, tokens for people and products, person passes, **the family link**: which account a person holds in each product (their Bond in 0x1) | seeds, balances, items, game state |
-| Prism Hub    | the product registry and its grants, routing of requests, order routing and correlation metadata, transient event fan-out, telling people (Porter → Telegram and other channels) | balances, debits, catalogs, game state |
+| Prism Hub    | the product registry and its grants, routing of requests, order routing and correlation metadata, transient event fan-out, telling people (Porter → Hub → Publish → channel) | balances, debits, catalogs, game state |
 | 0x1          | the Bond, the Avaia, the **Seed ₴€£ wallet** (the only one), inventory, the subscription clock, what a paid thing becomes in the game | prices, offers, checkout; who the person is elsewhere |
 | 0xda-market  | catalog, categories, SKUs, prices, quotes, its checkout and payment providers             | balances it does not issue  |
 | App stores   | the in-app payment and its signed transaction (reached through the product whose app sold) | everything else             |
@@ -501,7 +500,7 @@ sequenceDiagram
     M->>M: order fulfilled
     M-->>P: "оплачено, предмет чекає у грі"
     X-)H: event entitlement.issued (from 0x1's outbox)
-    H-)P: Porter, at once: Special прибув, забери на точці маркету
+    H-)P: via Porter and Publish: Special прибув, забери на точці маркету
     H--)X: delivered (0x1 clears the event from its outbox)
     P->>X: in the game: collect → carry → activate
     X->>X: SubscriptionClock grants 3 calendar months
@@ -534,7 +533,7 @@ The sender writes the event to its outbox in the same transaction as the
 change. Delivery is at least once, signed as a compact JWS with the sender's
 key (the hub with its own on fan-out); the receiver deduplicates by `id`. The
 sender clears an event from its outbox only when Hub has answered that every
-subscriber, Porter included, acknowledged it.
+subscriber acknowledged it, and any required channel delivery was accepted.
 
 `subject` is the one field Hub rewrites: for each receiver it asks AIS, as a
 caller of its own, for that receiver's pairwise `sub`, puts it in the envelope
@@ -581,7 +580,7 @@ To build, each its own pull request:
 1. **prism-hub**: products in the registry, AIS token verification,
    `people.link` and 0x1 claim routing, order relay
    and correlation, transient event fan-out with source-owned outboxes, Porter
-   routes for `order.*` and `entitlement.*` that deliver in flight.
+   presentation and Publish delivery for `order.*` and `entitlement.*` in flight.
 2. **4x-ais**: `client_credentials` with `private_key_jwt`, person passes,
    the family link (`accounts.put`, `people.link`), Telegram
    bindings and evidence, the identity outbox; `identity.providers`; the 0x1 client id becomes `0x1` before AIS goes live

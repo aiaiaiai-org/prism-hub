@@ -32,31 +32,26 @@ The family direction is documented in the
 [Prism ecosystem contract](https://github.com/aiaiaiai-org/prism/blob/master/docs/ecosystem.md).
 This is a migration target, not the current API's implemented status.
 
-- Operational inputs (external observations and explicit authenticated client
-  requests) enter through Signal and reach Hub. Hub is the only mediator
-  between Prism runtime components; no sibling-to-sibling service calls.
-- Hub resolves a registered route, requests human/managed-profile permission
-  and operation-specific protected credentials from 4x-ais, calls the state,
-  product and processing components as needed, and requests Porter
-  presentation. Each component returns to Hub.
-- Hub checks the permission again at dispatch (today against its own copy of
-  the signed events AIS pushes to `POST /api/v1/ais/events`; whether the target
-  also asks AIS at dispatch is not decided yet) and passes the selected
-  variant and bounded execution material only to Publish (the form of that handover is not
-  decided yet).
-  Publish alone calls the third-party publication provider and returns its
-  typed receipt (or unknown outcome) to Hub. Hub owns orchestration and
-  delivery control, not product calculations or provider secret storage.
-- AIS owns the target personal identity, managed account grants and credential
-  vault. Existing Hub local human/social account projections, encrypted
-  credentials and configured channel binding are transitional boundaries,
-  not a new identity authority. Raw tokens do not reach clients, Signal,
-  Porter, shared state or logs.
-- New Threads publishing follows this path. Existing direct client-to-Hub
-  calls and Telegram delivery through bot adapters stay working until
-  migration to Signal ingress and Publish egress is tested; no direct
-  provider publication by Hub in the target. General read-only results are
-  returned to the client without external publication.
+- Hub owns the authenticated ingress listener; it verifies applicable caller
+  and source/actor proof and invokes Signal to normalize observations and
+  explicit client actions. Authenticated `hub.v1` relays and signed AIS
+  security events enter Hub directly.
+- Hub mediates state, product, Mail and other processor calls. Mail retains
+  its source adapters; Hub invokes Signal when admitting its artifact.
+- AIS pushes signed, audience-bound grants to Hub; Hub verifies revisions,
+  checks its local grant at reservation and again before dispatch. AIS checks
+  the authoritative grant and consent at credential issuance. Hub obtains the
+  provider access token over authenticated TLS for the reserved operation and
+  passes it privately to Publish (a dedicated stdin pipe when co-located).
+  Hub and Publish handle it only in transient trusted memory; AIS owns durable
+  credentials and renewal. No raw token enters logs, state, client payloads
+  or content processors. No recipient encryption key is assumed.
+- Porter returns presentation to Hub. Publish alone calls provider APIs,
+  including bot interaction replies, and returns typed receipts or unknown
+  outcomes. Hub returns synchronous client interface responses directly.
+- Threads is the first new target route. Current unnormalized action APIs,
+  Hub-held durable credentials and bot-mediated Telegram delivery remain
+  transitional. The credential handoff and provider migration are not built.
 
 ## Current dependency boundary
 
