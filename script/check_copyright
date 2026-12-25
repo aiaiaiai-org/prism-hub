@@ -15,7 +15,8 @@ violations = []
 
 files.each do |path|
   relative = path.relative_path_from(root).to_s
-  next if %w[.ruby-version Gemfile.lock].include?(relative)
+  # CLAUDE.md is an import-only entrypoint with exact shared content.
+  next if %w[.ruby-version CLAUDE.md Gemfile.lock].include?(relative)
 
   source = path.read
   case relative
